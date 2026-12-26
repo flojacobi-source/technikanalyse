@@ -1,5 +1,5 @@
 // Leiste und Schrittknöpfe, gemeinsam für Video und Vergleich.
-// Griff ziehen = das Video folgt dem Finger. Daneben: antippen springt, langsam wischen = Bild für Bild, schnell wischen = große Schritte.
+// Griff: langsam ziehen = Bild für Bild, schnell und weit ziehen = das Video folgt dem Finger. Daneben: antippen springt, langsam wischen = Bild für Bild, schnell wischen = große Schritte.
 import { $, $$, el } from './ui.js';
 import { wischen, griffZiehen } from './logik.js';
 
@@ -60,22 +60,20 @@ export function starteLeiste(nachZug) {
     const r = kopf?.getBoundingClientRect();
     const griff = !!r && Math.abs(e.clientX - (r.left + r.right) / 2) <= 24;
     kopf?.classList.toggle('fest', griff);
-    zug = { griff, start: anbieter.pos(), sx: e.clientX, x: e.clientX, t: e.timeStamp, pos: anbieter.pos(), bewegt: false, v: 0 };
+    zug = { griff, start: anbieter.pos(), sx: e.clientX, x: e.clientX, t: e.timeStamp, anker: e.clientX, pos: anbieter.pos(), bewegt: false, v: 0 };
     try { bar.setPointerCapture(e.pointerId); } catch {}
   };
   bar.onpointermove = e => {
     if (!zug) return;
-    if (zug.griff) {
-      if (!zug.bewegt && Math.abs(e.clientX - zug.sx) < 3) return;
-      zug.bewegt = true;
-      anbieter.gehe(Math.round(griffZiehen(zug.start, e.clientX - zug.sx, bar.getBoundingClientRect().width, anbieter.letztes())));
-      return;
-    }
     if (!zug.bewegt) {
-      if (Math.abs(e.clientX - zug.sx) < 6) return;
+      if (Math.abs(e.clientX - zug.sx) < (zug.griff ? 3 : 6)) return;
       zug.bewegt = true;
       zug.x = e.clientX;
       zug.t = e.timeStamp;
+      return;
+    }
+    if (zug.griff) {
+      anbieter.gehe(Math.round(griffZiehen(zug, e.clientX, e.timeStamp, bar.getBoundingClientRect().width, anbieter.letztes())));
       return;
     }
     const dx = e.clientX - zug.x, dt = Math.max(4, e.timeStamp - zug.t);

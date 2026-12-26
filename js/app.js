@@ -62,7 +62,6 @@ function rahmen() {
   }
   if (s !== 'video') $('#left').hidden = $('#right').hidden = $('#fly').hidden = true;
   if (s !== 'vergleich') $('#cmpTop').hidden = $('#cmpTools').hidden = $('#cmpRight').hidden = $('#mix').hidden = $('#adjBox').hidden = true;
-  if (!buehne) $('#zoom').hidden = true;
   kopf();
 }
 
@@ -234,7 +233,6 @@ c.onwheel = e => { e.preventDefault(); aktiv()?.rad?.(e); };
 c.oncontextmenu = e => e.preventDefault();
 $('#play').onclick = () => aktiv()?.umschalten?.();
 $('#speed').onclick = () => VideoAnsicht.tempoWechseln();
-$('#zoom').onclick = () => aktiv()?.zoomZurueck?.();
 starteLeiste(() => aktiv()?.poseSpaeter?.());
 
 addEventListener('resize', () => aufbau());

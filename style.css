@@ -43,7 +43,6 @@ canvas{display:block}
 #speed{height:44px;padding:0 13px;align-items:center;font-size:15px;filter:var(--sh)}
 .stage #speed{left:10px;bottom:18px}
 #tl #speed{position:static;flex:none;padding:0 8px}
-#zoom{left:50%;transform:translateX(-50%);top:12px;height:40px;padding:0 14px;align-items:center;font-size:14px;white-space:nowrap}
 .stage.draw .ov,.stage.draw #play{opacity:.12;pointer-events:none}
 #hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:80%;text-align:center;color:var(--soft);font-size:15px;line-height:1.4;pointer-events:none;z-index:1;background:#000b;padding:10px 14px;border-radius:var(--r)}
 
@@ -161,7 +160,6 @@ progress{width:100%;height:10px;accent-color:var(--acc)}
 .land #cmpRight{top:auto;bottom:calc(62px + var(--sb));right:calc(82px + var(--sr))}
 .land #adjBox{top:52px;bottom:auto;left:auto;right:calc(92px + var(--sr))}
 .land #mix{bottom:calc(58px + var(--sb));width:150px;left:calc(14px + var(--sl))}
-.land #zoom{top:auto;bottom:calc(62px + var(--sb))}
 .land .page{padding:calc(50px + var(--st)) calc(72px + var(--sr)) 0 0}
 .land #cropbar{position:absolute;top:calc(1px + var(--st));right:calc(92px + var(--sr));z-index:4}
 .land #cz{width:110px;flex:none}

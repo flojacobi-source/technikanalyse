@@ -130,10 +130,46 @@ test('Exportgröße: gerade und höchstens 1920', () => {
   assert.deepEqual(L.exportGroesse(321, 241), { breite: 322, hoehe: 242 });
 });
 
-test('Griff ziehen: folgt dem Finger über die ganze Leiste', () => {
-  assert.equal(L.griffZiehen(0, 150, 300, 900), 450);
-  assert.equal(L.griffZiehen(450, -150, 300, 900), 0);
-  assert.equal(L.griffZiehen(450, 999, 300, 900), 900);
+// Zieht den Griff mit gleichmäßigem Tempo (px je ms) in Schritten von 16 ms
+const griff = (pos, x) => ({ start: pos, sx: x, x, t: 0, v: 0, pos, anker: x });
+const ziehe = (z, bis, tempo, letztes = 900) => {
+  while (z.x !== bis) {
+    const d = Math.min(Math.abs(bis - z.x), tempo * 16) * Math.sign(bis - z.x);
+    L.griffZiehen(z, z.x + d, z.t + 16, 300, letztes);
+  }
+  return z.pos;
+};
+
+test('Griff langsam ziehen: 8 px je Bild, vor und zurück', () => {
+  const z = griff(450, 150);
+  fast(ziehe(z, 190, 0.08), 455);
+  fast(ziehe(z, 110, 0.08), 445);
+});
+
+test('Griff schnell und weit ziehen: das Video kommt unter den Finger', () => {
+  const z = griff(0, 0);
+  fast(ziehe(z, 150, 1), 450);
+  fast(ziehe(z, 300, 1), 900);
+  fast(ziehe(z, 60, 1), 180);
+});
+
+test('Griff kurz und zackig bewegt bleibt fein', () => {
+  const z = griff(450, 150);
+  ziehe(z, 160, 0.6);
+  fast(z.pos, 451.25);
+});
+
+test('Griff: nach langsamem Ziehen nie gegen die Fingerrichtung springen', () => {
+  const z = griff(100, 30);
+  ziehe(z, 250, 0.08);
+  const vorher = z.pos;
+  let letzte = vorher;
+  for (let x = 240; x >= 150; x -= 15) {
+    const p = L.griffZiehen(z, x, z.t + 16, 300, 900);
+    assert.ok(p <= letzte);
+    letzte = p;
+  }
+  assert.ok(letzte < vorher - 50);
 });
 
 test('Wischen: langsam 8 px je Bild, schnell große Schritte, begrenzt', () => {

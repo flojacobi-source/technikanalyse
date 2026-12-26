@@ -182,8 +182,24 @@ export function vergleichsAchse(zeitenA, zeitenB, versatz) {
   return achse;
 }
 
-// Griff der Leiste ziehen: das Video folgt genau dem Finger
-export const griffZiehen = (start, weg, breite, letztes) => Math.max(0, Math.min(letztes, start + weg / breite * letztes));
+// Griff der Leiste ziehen. Langsam oder nur ein kleines Stück: 8 px je Bild. Schnell und weit: das Video springt unter den Finger.
+// z = { start, sx: Bild und Finger beim Anfassen, x, t, v, pos, anker: Finger bei der letzten langsamen Bewegung }
+export function griffZiehen(z, x, t, breite, letztes) {
+  const begrenzt = (n, max) => Math.max(0, Math.min(max, n));
+  const dx = x - z.x;
+  z.v = z.v * 0.6 + Math.abs(dx) / Math.max(4, t - z.t) * 0.4;
+  z.x = x;
+  z.t = t;
+  const tempo = begrenzt((z.v - 0.2) / 0.4, 1);
+  if (!tempo) z.anker = x;
+  const k = tempo * begrenzt((Math.abs(x - z.anker) - 12) / 24, 1);
+  const fein = z.pos + dx / 8;
+  // Nach langem langsamem Ziehen kann der Finger dem Bild weit voraus sein: nie gegen die Fingerrichtung springen
+  const ziel = z.start + (x - z.sx) / breite * letztes;
+  const schnell = (ziel - z.pos) * dx >= 0 ? ziel : z.pos + dx / breite * letztes;
+  z.pos = begrenzt(fein + k * (schnell - fein), letztes);
+  return z.pos;
+}
 
 export const vergleichsBild = (zeiten, t, versatz) => bildBeiZeit(zeiten, t + versatz, 0.002);
 

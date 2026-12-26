@@ -338,7 +338,6 @@ export function zeichne() {
   for (const b of $$('[data-mv]')) b.classList.toggle('on', +b.dataset.mv === E.mv);
   $('#cpose').classList.toggle('on', Z.poseAn);
   $('#cpose').setAttribute('aria-pressed', Z.poseAn);
-  $('#zoom').hidden = true;
   $('#lage').disabled = !E.zoom.some(t => Math.abs(t.s - 1) > 0.02 || Math.hypot(t.x, t.y) > 0.005);
   if (seiten[0]?.bereit && !seiten[1]) {
     hinweis('Für den Vergleich brauchst Du ein zweites Video. Füge eines hinzu oder tippe auf „Nachher“ und wähle eines bei einem anderen Spieler.');

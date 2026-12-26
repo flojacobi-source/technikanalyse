@@ -285,9 +285,6 @@ export function zeichne() {
   $('#speed').setAttribute('aria-label', 'Wiedergabetempo ' + tempoText);
   $('#undo').disabled = !cur && !liste('striche').length;
   $('#clear').disabled = !liste('striche').length && !liste('texte').length;
-  const zm = Z.inhalt.zoom;
-  $('#zoom').hidden = spielt || !(Math.abs(zm.s - 1) > 0.02 || Math.hypot(zm.x, zm.y) > 0.005);
-  $('#zoom').textContent = zm.s.toFixed(1).replace('.', ',') + '× zurücksetzen';
   playKnopf(spielt);
   zeichneLeiste();
 }
@@ -296,12 +293,6 @@ export function playKnopf(laeuft) {
   const b = $('#play');
   setze(b, String(laeuft), () => [svg(laeuft ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5v14l11-7z')]);
   b.setAttribute('aria-label', laeuft ? 'Pause' : 'Abspielen');
-}
-
-export function zoomZurueck() {
-  Z.inhalt.zoom = { s: 1, x: 0, y: 0 };
-  sichern();
-  zeichne();
 }
 
 // --- Finger: einer malt, zwei zoomen und verschieben ---

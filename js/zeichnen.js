@@ -31,7 +31,7 @@ function strecke(g, a, b) {
 }
 
 function zahl(g, text, p, farbe, k, links = false) {
-  const x = p[0] + (links ? -5 : 5) * k, y = p[1] + 3 * k;
+  const x = p[0] + (links ? -8 : 8) * k, y = p[1] + 3 * k;
   g.textAlign = links ? 'right' : 'left';
   g.font = `600 ${9 * k}px system-ui,sans-serif`;
   g.lineJoin = 'round';
@@ -50,7 +50,7 @@ export function form(g, s, v, k, kZahl = k) {
   const a = p[0], b = p[p.length - 1];
   g.lineCap = g.lineJoin = 'round';
   g.strokeStyle = s.c;
-  g.lineWidth = 1.2 * k;
+  g.lineWidth = 4 * k;
   if (s.t === 'frei') {
     g.beginPath();
     p.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q)));
@@ -63,7 +63,7 @@ export function form(g, s, v, k, kZahl = k) {
     p.forEach((q, i) => {
       if (i) strecke(g, p[i - 1], q);
       g.beginPath();
-      g.arc(q[0], q[1], 1.8 * k, 0, 7);
+      g.arc(q[0], q[1], 5 * k, 0, 7);
       g.fillStyle = s.c;
       g.fill();
     });
@@ -72,7 +72,7 @@ export function form(g, s, v, k, kZahl = k) {
     strecke(g, a, b);
     if (s.t === 'pfeil') {
       const w = Math.atan2(b[1] - a[1], b[0] - a[0]);
-      for (const d of [2.6, -2.6]) strecke(g, b, [b[0] + 10 * k * Math.cos(w + d), b[1] + 10 * k * Math.sin(w + d)]);
+      for (const d of [2.6, -2.6]) strecke(g, b, [b[0] + 18 * k * Math.cos(w + d), b[1] + 18 * k * Math.sin(w + d)]);
     }
   }
 }
@@ -144,7 +144,7 @@ export function pose(g, marken, v, k, a, { farbe = '#fff', zahlen = true, kZahl 
   const da = i => m[i] && m[i].v >= 0.5;
   const s = i => zumSchirm(v, m[i].p);
   g.lineCap = g.lineJoin = 'round';
-  for (const [c, breite] of [['#0c0d11', 1.8], [farbe, 0.9]]) {
+  for (const [c, breite] of [['#0c0d11', 3.6], [farbe, 1.8]]) {
     g.strokeStyle = c;
     g.lineWidth = breite * k;
     for (const [x, y] of KNOCHEN) if (da(x) && da(y)) strecke(g, s(x), s(y));
@@ -153,10 +153,10 @@ export function pose(g, marken, v, k, a, { farbe = '#fff', zahlen = true, kZahl 
     if (!da(i)) continue;
     const p = s(i);
     g.beginPath();
-    g.arc(p[0], p[1], (i === 0 ? 2.7 : 1.5) * k, 0, 7);
+    g.arc(p[0], p[1], 4.5 * k, 0, 7);
     g.fillStyle = farbe;
     g.fill();
-    g.lineWidth = 0.5 * k;
+    g.lineWidth = k;
     g.strokeStyle = '#0c0d11';
     g.stroke();
   }
