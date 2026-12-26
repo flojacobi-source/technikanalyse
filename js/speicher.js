@@ -1,0 +1,88 @@
+// Alles bleibt auf dem Gerät (IndexedDB).
+// spieler: {id, name, angelegt, vergleiche: {Schlag: Einstellungen}}
+// videos:  {id, spieler, schlag, datum, angelegt, vw, vh, zeiten, bild}
+// dateien: {id, blob}
+// inhalt:  {id, striche, texte, zoom, tempo, reihe, ausschnitt}
+
+let dbVersprechen;
+
+function db() {
+  dbVersprechen ??= new Promise((ok, fehler) => {
+    const r = indexedDB.open('technikanalyse', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore('spieler', { keyPath: 'id' });
+      d.createObjectStore('videos', { keyPath: 'id' }).createIndex('spieler', 'spieler');
+      d.createObjectStore('dateien', { keyPath: 'id' });
+      d.createObjectStore('inhalt', { keyPath: 'id' });
+    };
+    r.onsuccess = () => {
+      r.result.onversionchange = () => { r.result.close(); dbVersprechen = null; };
+      ok(r.result);
+    };
+    r.onerror = () => { dbVersprechen = null; fehler(r.error); };
+  });
+  return dbVersprechen;
+}
+
+// Führt fn in einer Transaktion aus; erfüllt erst, wenn alles geschrieben ist.
+async function tx(namen, modus, fn) {
+  const d = await db();
+  return new Promise((ok, fehler) => {
+    const t = d.transaction(namen, modus);
+    let ergebnis;
+    t.oncomplete = () => ok(ergebnis?.result);
+    t.onabort = () => fehler(t.error || new DOMException('Abgebrochen', 'AbortError'));
+    try {
+      ergebnis = fn(n => t.objectStore(n));
+    } catch (e) {
+      try { t.abort(); } catch {}
+      fehler(e);
+    }
+  });
+}
+
+export const neueId = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+
+export const alleSpieler = async () =>
+  (await tx(['spieler'], 'readonly', s => s('spieler').getAll())).sort((a, b) => a.angelegt - b.angelegt);
+export const holeSpieler = id => tx(['spieler'], 'readonly', s => s('spieler').get(id));
+export const sichereSpieler = sp => tx(['spieler'], 'readwrite', s => s('spieler').put(sp));
+
+export const alleVideos = async () =>
+  (await tx(['videos'], 'readonly', s => s('videos').getAll())).sort((a, b) => a.datum - b.datum || a.angelegt - b.angelegt);
+export const videosVon = async id => (await alleVideos()).filter(v => v.spieler === id);
+export const holeVideo = id => tx(['videos'], 'readonly', s => s('videos').get(id));
+export const sichereVideo = v => tx(['videos'], 'readwrite', s => s('videos').put(v));
+export const holeDatei = async id => (await tx(['dateien'], 'readonly', s => s('dateien').get(id)))?.blob;
+
+// Eintrag und Datei in einer Transaktion: nie halb gespeichert
+export const neuesVideo = (video, blob) => tx(['videos', 'dateien'], 'readwrite', s => {
+  s('videos').put(video);
+  s('dateien').put({ id: video.id, blob });
+});
+
+export const holeInhalt = async id => ({
+  id, striche: {}, texte: {}, zoom: { s: 1, x: 0, y: 0 }, tempo: 1,
+  reihe: [null, null, null, null, null], ausschnitt: { s: 1, x: 0, y: 0 },
+  ...(await tx(['inhalt'], 'readonly', s => s('inhalt').get(id))),
+});
+// Nur speichern, solange das Video noch existiert
+export const sichereInhalt = inhalt => tx(['videos', 'inhalt'], 'readwrite', s => {
+  s('videos').count(inhalt.id).onsuccess = e => { if (e.target.result) s('inhalt').put(inhalt); };
+});
+
+function entferne(s, id) {
+  s('videos').delete(id);
+  s('dateien').delete(id);
+  s('inhalt').delete(id);
+}
+
+export const loescheVideo = id => tx(['videos', 'dateien', 'inhalt'], 'readwrite', s => entferne(s, id));
+
+export const loescheSpieler = id => tx(['spieler', 'videos', 'dateien', 'inhalt'], 'readwrite', s => {
+  s('videos').index('spieler').getAllKeys(id).onsuccess = e => {
+    for (const v of e.target.result) entferne(s, v);
+  };
+  s('spieler').delete(id);
+});

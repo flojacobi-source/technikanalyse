@@ -1,0 +1,7 @@
+entwurf/
+node_modules/
+testdaten/
+*.mp4
+*.mov
+*.webm
+.claude/

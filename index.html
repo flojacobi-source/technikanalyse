@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: https://cdn.jsdelivr.net https://storage.googleapis.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="referrer" content="no-referrer">
+<title>Technikanalyse</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<div id="phone">
+<header><button class="hb" id="open">Öffnen</button><button class="t" id="titel"><b id="ttl"></b><small id="sub"></small></button><button class="hb" id="save">Speichern</button></header>
+<div class="stage" id="stage" hidden><canvas id="c" aria-label="Videobild"></canvas>
+  <div class="ov rail" id="left"><button class="b g" id="tool"></button><button class="b g" id="undo" aria-label="Rückgängig" data-i="M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12h-4"></button><button class="b g" id="clear" aria-label="Alles auf diesem Bild löschen" data-i="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15"></button></div>
+  <div class="ov g box" id="fly" hidden></div>
+  <div class="ov rail" id="right"><button class="b g" id="pose" aria-label="Pose" aria-pressed="false" data-i="M12 2a2 2 0 1 0 .01 0M12 7v7M5 10l7-2 7 2M8 22l4-8 4 8"><span>Pose</span></button><button class="b g" id="comment" aria-label="Text" data-i="M4 4h16v12H10l-5 5v-5H4z"><span>Text</span></button><button class="b g" id="keep" aria-label="Zur Bildreihe" data-i="M3 5h11M3 5v14h11M8.5 5v14M14 5v14M19 9v6M16 12h6"><span>+ Reihe</span></button><button class="b g" id="shot" aria-label="Foto" data-i="M3 7h4l2-3h6l2 3h4v13H3zM12 10a3.5 3.5 0 1 0 .01 0"><span>Foto</span></button></div>
+  <div class="ov" id="cmpTop"><button class="pick g box" id="p0"></button><button class="pick g box" id="p1"></button></div>
+  <input class="ov" type="range" id="mix" min="0" max="100" value="50" aria-label="Vorher oder nachher stärker zeigen">
+  <div class="ov" id="cmpTools"><button class="s g box" id="side"></button><button class="s g box" id="adj" data-i="M4 8h10M18 8h2M4 16h2M10 16h10M16 6v4M8 14v4">Anpassen</button></div>
+  <div class="ov rail" id="cmpRight"><button class="b g" id="cpose" aria-label="Pose" aria-pressed="false" data-i="M12 2a2 2 0 1 0 .01 0M12 7v7M5 10l7-2 7 2M8 22l4-8 4 8"><span>Pose</span></button><button class="b g" id="cshot" aria-label="Foto vom Vergleich" data-i="M3 7h4l2-3h6l2 3h4v13H3zM12 10a3.5 3.5 0 1 0 .01 0"><span>Foto</span></button></div>
+  <div class="ov g box" id="adjBox" hidden><div><button class="mini" data-mv="0">Vorher</button><button class="mini" data-mv="2">Beide</button><button class="mini" data-mv="1">Nachher</button></div><div><button class="mini" data-off="-1">‹ früher</button><button class="mini" data-off="1">später ›</button><button class="mini" id="mir">Spiegeln</button></div></div>
+  <button class="ov g box" id="zoom" hidden></button>
+  <div id="hint" hidden></div>
+</div>
+<div id="tl" hidden><button class="ov g" id="speed" aria-label="Wiedergabetempo"></button><button class="st" data-step="-1" aria-label="Ein Bild zurück" data-i="M15 5l-7 7 7 7"></button><div id="bar" role="slider" tabindex="0" aria-label="Stelle im Video"></div><button class="st" data-step="1" aria-label="Ein Bild vor" data-i="M9 5l7 7-7 7"></button><button id="play" aria-label="Abspielen"></button></div>
+<div class="page" id="v-reihe" hidden><div id="cropbar"><button class="s" id="crop" data-i="M6 2v16h16M2 6h16v16"><span>Ausschnitt</span></button><input type="range" id="cz" min="100" max="600" value="100" aria-label="Ausschnitt vergrößern"><button class="s" id="creset">Zurücksetzen</button></div><div class="scroll grid five" id="slots"></div><div class="acts"><button class="cta r" id="saverow">Als Bildreihe speichern</button><button class="cta" id="saveeach">Einzeln speichern</button></div></div>
+<div class="page" id="v-ordner" hidden><div class="scroll" id="folders"></div><div class="acts" id="facts"></div></div>
+<nav hidden><button data-view="video" data-i="M3 5h18v14H3zM10 9l5 3-5 3z">Video</button><button data-view="reihe" data-i="M3 5h18v14H3zM9 5v14M15 5v14">Bildreihe</button><button data-view="vergleich" data-i="M3 3h12v12H3zM9 9h12v12H9z">Vergleich</button></nav>
+<div class="sheet" id="sheet" hidden><div role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status" hidden><span></span><button hidden></button></div>
+</div>
+<input type="file" id="files" accept="video/*" multiple hidden>
+<div id="quellen" aria-hidden="true"><video id="q0" muted playsinline></video><video id="qa" muted playsinline></video><video id="qb" muted playsinline></video><video id="qr" muted playsinline></video><video id="qi" muted playsinline></video><video id="qx" muted playsinline></video></div>
+</body>
+</html>
