@@ -147,7 +147,10 @@ async function zeige(route) {
   Z.sicht = v;
   rahmen();
   try {
-    if (v === 'liste') await Listen.zeigeListe();
+    if (v === 'liste') {
+      await Listen.zeigeListe();
+      neustart();
+    }
     else if (v === 'spieler') await Listen.zeigeSpieler();
     else {
       const bild = v === 'video' ? Z.startBild : null;
@@ -241,7 +244,37 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') aktiv()?.pause?.();
 });
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+// --- Ganzer Bildschirm im Querformat (nur Handy) ---
+// Beim Drehen erlaubt Chrome das ohne Tippen; klappt es nicht, holt es die nächste Berührung von Bild oder Steuerung nach.
+// Bewusst nicht bei anderen Knöpfen: Vollbild verbraucht die Erlaubnis für Teilen, Speichern und Dateiauswahl.
+const handy = matchMedia('(pointer: coarse)');
+function vollbild() {
+  const quer = innerWidth > innerHeight || screen.orientation?.type.startsWith('landscape');
+  if (!handy.matches || Math.min(screen.width, screen.height) > 600) return;
+  if (quer && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
+}
+screen.orientation?.addEventListener('change', () => {
+  if (screen.orientation.type.startsWith('landscape')) vollbild();
+  else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+});
+for (const s of ['#c', '#bar', '#film', '#play']) $(s).addEventListener('pointerup', vollbild);
+
+// --- Updates: neue Version sofort nutzen, aber nur in der Spielerliste neu starten, nie mitten in der Arbeit ---
+let neueVersion = false;
+function neustart() {
+  if (neueVersion && Z.sicht === 'liste' && $('#sheet').hidden && document.visibilityState === 'visible') location.reload();
+}
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker;
+  // Beim allerersten Öffnen gibt es nichts zu erneuern
+  let vorher = !!sw.controller;
+  sw.addEventListener('controllerchange', () => { neueVersion = vorher; vorher = true; neustart(); });
+  sw.register('sw.js', { updateViaCache: 'none' }).then(r => {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') r.update().catch(() => {});
+    });
+  }).catch(() => {});
+}
 
 aufbau(true);
 const start = history.state?.v ? history.state : { v: 'liste' };
