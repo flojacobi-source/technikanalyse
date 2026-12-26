@@ -6,6 +6,7 @@ import * as VideoAnsicht from './video-ansicht.js';
 import * as Reihe from './reihe.js';
 import * as Vergleich from './vergleich.js';
 import * as Listen from './listen.js';
+import * as Sicherung from './sicherung.js';
 import { videoSpeichern } from './export.js';
 import { starteLeiste } from './leiste.js';
 import { datumText } from './logik.js';
@@ -34,7 +35,13 @@ function kopf() {
   $('#titel').disabled = s !== 'video';
   $('#open').textContent = s === 'spieler' ? 'Zurück' : 'Öffnen';
   $('#open').style.visibility = s === 'liste' ? 'hidden' : '';
-  $('#save').style.visibility = IM_VIDEO.includes(s) ? '' : 'hidden';
+  $('#save').style.visibility = s === 'spieler' ? 'hidden' : '';
+  $('#save').textContent = s === 'liste' ? 'Sichern' : 'Speichern';
+  // Punkt: seit über 30 Tagen nicht alles gesichert
+  const punkt = s === 'liste' && !!Z.sicherungFaellig;
+  $('#save').classList.toggle('punkt', punkt);
+  if (punkt) $('#save').setAttribute('aria-label', 'Sichern, Sicherung ist fällig');
+  else $('#save').removeAttribute('aria-label');
 }
 Z.kopf = kopf;
 
@@ -74,6 +81,7 @@ function aufbau(erzwingen) {
   if (gewechselt && Z.sicht === 'reihe') Reihe.neu();
   else aktiv()?.zeichne();
 }
+Z.listeNeu = () => { if (Z.sicht === 'liste') Listen.zeigeListe(); };
 Z.zeichne = () => aktiv()?.zeichne();
 // Das geöffnete Video wurde gelöscht
 Z.videoWeg = id => {
@@ -207,7 +215,8 @@ $('#titel').onclick = () => {
   Listen.bearbeiten(Z.video);
 };
 $('#save').onclick = () => {
-  if (Z.sicht === 'video') {
+  if (Z.sicht === 'liste') Sicherung.oeffnen();
+  else if (Z.sicht === 'video') {
     VideoAnsicht.pause();
     const stelle = +$('#bar').getAttribute('aria-valuenow') || 0;
     videoSpeichern({ zeige: VideoAnsicht.gehe, stelle });

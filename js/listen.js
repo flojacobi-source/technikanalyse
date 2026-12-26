@@ -4,6 +4,7 @@ import { Z, speicherMeldung, vergiss } from './zustand.js';
 import * as DB from './speicher.js';
 import { untersuche } from './video.js';
 import { datumText } from './logik.js';
+import { faellig } from './sicherung.js';
 
 const PFEIL = 'M9 5l7 7-7 7';
 const STIFT = 'M4 20l1-5L16 4l4 4L9 19z';
@@ -65,6 +66,8 @@ export async function zeigeListe() {
   const nr = lauf;
   const [spieler, videos] = await Promise.all([DB.alleSpieler(), DB.alleVideos()]);
   if (nr !== lauf) return;
+  Z.sicherungFaellig = faellig(spieler, videos);
+  Z.kopf();
   const l = $('#folders');
   l.className = 'scroll folders';
   l.replaceChildren();

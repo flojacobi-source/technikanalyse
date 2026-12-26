@@ -62,6 +62,22 @@ export const neuesVideo = (video, blob) => tx(['videos', 'dateien'], 'readwrite'
   s('dateien').put({ id: video.id, blob });
 });
 
+// Dateigrößen in Bytes je Video (die Blobs sind nur Verweise)
+export const dateiGroessen = async () =>
+  new Map((await tx(['dateien'], 'readonly', s => s('dateien').getAll())).map(d => [d.id, d.blob.size]));
+
+// Aus einer Sicherung ergänzen: Vorhandenes bleibt immer unverändert
+export const ergaenze = (spieler, neu) => tx(['spieler', 'videos', 'dateien', 'inhalt'], 'readwrite', s => {
+  s('spieler').count(spieler.id).onsuccess = e => { if (!e.target.result) s('spieler').put(spieler); };
+  if (!neu) return;
+  s('videos').count(neu.video.id).onsuccess = e => {
+    if (e.target.result) return;
+    s('videos').put(neu.video);
+    s('dateien').put({ id: neu.video.id, blob: neu.blob });
+    s('inhalt').put(neu.inhalt);
+  };
+});
+
 export const holeInhalt = async id => ({
   id, striche: {}, texte: {}, zoom: { s: 1, x: 0, y: 0 }, tempo: 1,
   reihe: [null, null, null, null, null], ausschnitt: { s: 1, x: 0, y: 0 },

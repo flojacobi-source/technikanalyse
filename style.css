@@ -122,6 +122,19 @@ progress{width:100%;height:10px;accent-color:var(--acc)}
 #toast{position:absolute;left:50%;top:calc(60px + var(--st));transform:translateX(-50%);width:max-content;max-width:90%;background:#fff;color:#111;padding:9px 16px;border-radius:22px;z-index:6;font-size:14px;display:flex;align-items:center;gap:12px;pointer-events:none;box-shadow:0 2px 12px #0005}
 #toast button{pointer-events:auto;color:#0b4fd0;font-weight:600;min-height:40px;margin:-9px -8px -9px 0;padding:0 8px}
 
+/* Sicherung */
+#save.punkt::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--act);margin-left:6px;vertical-align:middle}
+.wahl{display:flex;width:100%;align-items:center;gap:14px;text-align:left;min-height:56px;padding:6px 2px;border-bottom:1px solid var(--line)}
+.wahl span{flex:1;min-width:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wahl small{color:var(--soft);font-size:13px;flex:none}
+.wahl i{width:26px;height:26px;border-radius:50%;border:1.6px solid var(--soft);display:grid;place-items:center;flex:none}
+.wahl i svg{width:16px;height:16px;stroke-width:2.6;visibility:hidden}
+.wahl[aria-checked=true] i{background:var(--acc);border-color:var(--acc)}
+.wahl[aria-checked=true] i svg{visibility:visible}
+.sheet .acts .ganz{flex-basis:100%}
+.land .sheet .acts .ganz{flex-basis:0;flex-grow:1.6;order:3}
+.sheet p b{color:var(--text);font-weight:500;overflow-wrap:anywhere}
+
 /* In der Bildreihe unten, damit Ausschnitt-Regler frei bleiben */
 #v-reihe:not([hidden])~.sheet[hidden]~#toast{top:auto;bottom:calc(120px + var(--sb))}
 .land #v-reihe:not([hidden])~.sheet[hidden]~#toast{bottom:calc(70px + var(--sb))}

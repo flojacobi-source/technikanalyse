@@ -10,6 +10,9 @@ Entwicklerkonsole ist deshalb gewollt).
 
 Wer die App löscht oder in Chrome die Websitedaten löscht, löscht auch die darin gespeicherten Videos und Zeichnungen.
 
+„Sichern“ in der Spielerliste schreibt gewählte Spieler samt Videos, Strichen und Kommentaren in eine Datei
+(`.technik`, unverschlüsselt). Beim Einlesen kommt nur Fehlendes dazu, Vorhandenes bleibt unverändert.
+
 ## Lokal starten
 
     py -m http.server 8123

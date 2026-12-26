@@ -1,5 +1,5 @@
 // Bei jeder Änderung an der App die Version erhöhen.
-const VERSION = '2';
+const VERSION = '3';
 const APP = 'technikanalyse-app-' + VERSION;
 const POSE = 'technikanalyse-pose-1.5.0'; // bleibt über Updates hinweg erhalten
 
@@ -7,7 +7,7 @@ const DATEIEN = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'js/app.js', 'js/zustand.js', 'js/ui.js', 'js/speicher.js', 'js/mp4zeiten.js', 'js/mp4schreiben.js',
   'js/logik.js', 'js/zeichnen.js', 'js/leiste.js', 'js/video.js', 'js/video-ansicht.js', 'js/reihe.js',
-  'js/vergleich.js', 'js/listen.js', 'js/export.js', 'js/pose.js',
+  'js/vergleich.js', 'js/listen.js', 'js/export.js', 'js/pose.js', 'js/sicherung.js', 'js/sicherungsdatei.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
