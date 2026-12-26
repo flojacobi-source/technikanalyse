@@ -47,6 +47,7 @@ export async function betreten(startBild) {
     bereiche,
     marken: () => Z.inhalt.reihe.filter(b => b != null && b <= N()),
     filmBild: n => n,
+    sekunden: () => Z.video.zeiten[N()] - Z.video.zeiten[0],
     text: n => `Bild ${n + 1} von ${N() + 1}, ${sekundenText(Z.video.zeiten[n])}`,
   });
   if (startBild != null) f = startBild;

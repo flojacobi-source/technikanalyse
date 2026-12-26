@@ -137,32 +137,26 @@ test('Zeitleiste: Bild unter dem Finger, Anfang und Ende immer erreichbar', () =
   assert.equal(L.leisteBild(400, 20, 300, 900), 900);
 });
 
-test('Film schieben: 8 px je Bild, nach links vorwärts, begrenzt', () => {
-  assert.equal(L.filmSchieben(10, -16, 100), 12);
-  assert.equal(L.filmSchieben(10, 16, 100), 8);
-  assert.equal(L.filmSchieben(1, 80, 100), 0);
-  assert.equal(L.filmSchieben(99, -80, 100), 100);
+test('Film: gleiches Tempo bei 30 und 60 Bildern je Sekunde, ein Vorschaubild je 0,75 s', () => {
+  fast(L.filmPx(300, 10) * 300 / 10, L.filmPx(600, 10) * 600 / 10);
+  fast(L.filmPx(600, 10) * 60 * 0.75, 50);
 });
 
-test('Film läuft aus, bleibt stehen und hält an den Enden', () => {
-  let s = { pos: 100, v: -1 }, letzte = 100, n = 0;
-  while (s) {
-    assert.ok(s.pos >= letzte);
-    letzte = s.pos;
-    s = L.filmAuslauf(s.pos, s.v, 16, 900);
-    assert.ok(++n < 200);
-  }
-  assert.ok(letzte > 140 && letzte < 160);
-  assert.equal(L.filmAuslauf(1, 2, 16, 900), null);
-  assert.equal(L.filmAuslauf(899, -2, 16, 900), null);
+test('Film schieben: langsam 8 px je Bild, schnell am Finger, nach links vorwärts, begrenzt', () => {
+  const px = L.filmPx(600, 10);
+  fast(L.filmSchieben(100, -16, 0.05, px, 600), 102);
+  fast(L.filmSchieben(100, 16, 0.05, px, 600), 98);
+  fast(L.filmSchieben(100, -px * 30, 2, px, 600), 130);
+  assert.equal(L.filmSchieben(1, 80, 2, px, 600), 0);
+  assert.equal(L.filmSchieben(599, -80, 2, px, 600), 600);
+  assert.ok(Number.isFinite(L.filmSchieben(0, -80, 2, L.filmPx(0, 0), 0)));
 });
 
-test('Film: Kästchen nach Format, höchstens 240 Vorschaubilder', () => {
-  assert.deepEqual(L.filmMasse(300, 1920, 1080, 44), { felder: 10, breite: 80, schritt: 10, anzahl: 30 });
-  assert.equal(L.filmMasse(300, 1080, 1920, 44).felder, 5);
-  const lang = L.filmMasse(20000, 1920, 1080, 44);
-  assert.ok(lang.anzahl <= 240 && lang.schritt * lang.anzahl >= 20000);
-  assert.equal(L.filmMasse(1, 1920, 1080, 44).anzahl, 1);
+test('Film: höchstens 240 Vorschaubilder', () => {
+  assert.deepEqual(L.filmMasse(300, 10), { schritt: 22.5, anzahl: 14 });
+  const lang = L.filmMasse(60000, 1000);
+  assert.equal(lang.anzahl, 240);
+  assert.equal(L.filmMasse(1, 0).anzahl, 1);
 });
 
 test('Vergleich: Balltreffpunkte fallen zusammen, auch bei 30 und 60 Bildern', () => {

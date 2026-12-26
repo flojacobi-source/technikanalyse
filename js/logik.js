@@ -148,28 +148,29 @@ export function exportGroesse(vw, vh, max = 1920) {
 }
 
 // --- Steuerung ---
-export const FILM_PX = 8; // so breit ist ein Bild im Filmstreifen
+// Der Film läuft gleichmäßig nach Zeit, egal wie viele Bilder je Sekunde das Video hat: ein Vorschaubild je 0,75 s
+export const FILM_SEKUNDEN = 0.75;
+export const FILM_BREITE = 50; // CSS-Pixel je Vorschaubild
 
 const begrenzt = (n, max) => Math.max(0, Math.min(max, n));
 
 // Zeitleiste: das Video ist immer genau unter dem Finger, auch über die Enden hinaus
 export const leisteBild = (x, links, breite, letztes) => Math.round(begrenzt((x - links) / breite, 1) * letztes);
 
-// Film schieben: nach links geht es vorwärts
-export const filmSchieben = (pos, dx, letztes) => begrenzt(pos - dx / FILM_PX, letztes);
+// So breit ist ein Videobild im Film
+export const filmPx = (letztes, sekunden) => FILM_BREITE / FILM_SEKUNDEN * sekunden / Math.max(1, letztes);
 
-// Losgelassen läuft der Film aus. v in px je ms. Gibt null zurück, wenn er steht.
-export function filmAuslauf(pos, v, ms, letztes) {
-  const neu = filmSchieben(pos, v * ms, letztes);
-  const langsamer = v * Math.exp(-ms / 420);
-  return Math.abs(langsamer) < 0.03 || (neu <= 0 && v > 0) || (neu >= letztes && v < 0) ? null : { pos: neu, v: langsamer };
+// Film schieben, nach links geht es vorwärts. Langsam: 8 px je Bild. Schnell: der Film bleibt am Finger. v in px je ms.
+export function filmSchieben(pos, dx, v, px, letztes) {
+  const fest = 1 / px, langsam = Math.min(1 / 8, fest);
+  const k = begrenzt((v - 0.1) / 0.4, 1);
+  return begrenzt(pos - dx * (langsam + k * (fest - langsam)), letztes);
 }
 
-// Aufteilung des Films: "felder" Bilder je Kästchen; höchstens 240 Vorschaubilder, bei langen Videos gilt eines für mehrere Kästchen
-export function filmMasse(bilder, vw, vh, hoehe) {
-  const felder = Math.max(5, Math.min(10, Math.round(hoehe * vw / vh / FILM_PX)));
-  const schritt = Math.max(felder, Math.ceil(bilder / 240));
-  return { felder, breite: felder * FILM_PX, schritt, anzahl: Math.ceil(bilder / schritt) };
+// Höchstens 240 Vorschaubilder; bei sehr langen Videos gilt eines für mehrere Kästchen. schritt = Videobilder je Vorschaubild
+export function filmMasse(bilder, sekunden) {
+  const schritt = Math.max(1, bilder / 240, sekunden > 0 ? bilder / sekunden * FILM_SEKUNDEN : bilder);
+  return { schritt, anzahl: Math.max(1, Math.ceil(bilder / schritt - 1e-6)) };
 }
 
 // --- Vergleich: gemeinsame Zeitachse in Sekunden. Videozeit = Achsenzeit + Versatz ---

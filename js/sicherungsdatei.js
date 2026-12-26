@@ -45,7 +45,7 @@ function saubererInhalt(x, id, anzahl) {
   const reihe = Array.isArray(i.reihe) ? i.reihe : [];
   return {
     id,
-    striche: proBild(i.striche, s => objekt(s) && ['linie', 'winkel', 'pfeil', 'kreis', 'frei'].includes(s.t)
+    striche: proBild(i.striche, s => objekt(s) && ['linie', 'winkel', 'pfeil', 'kreis', 'rechteck', 'frei'].includes(s.t)
       && typeof s.c === 'string' && Array.isArray(s.p) && s.p.length > 0 && s.p.every(punkt)),
     texte: proBild(i.texte, o => objekt(o) && typeof o.t === 'string' && zahl(o.x) && zahl(o.y)
       && (o.g === undefined || (zahl(o.g) && o.g >= 0.1 && o.g <= 5))),

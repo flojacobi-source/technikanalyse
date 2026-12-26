@@ -131,15 +131,17 @@ async function filmTx(modus, fn) {
   });
 }
 
-export const holeFilm = id => filmTx('readonly', s => s.get(id));
+const FILM_FORM = ':2'; // erhöhen, wenn sich der Aufbau der Vorschaubilder ändert
+export const holeFilm = id => filmTx('readonly', s => s.get(id + FILM_FORM));
 // Nur merken, solange das Video noch existiert
 export const sichereFilm = async (id, blob) => {
-  if (await holeVideo(id)) await filmTx('readwrite', s => s.put(blob, id));
+  if (await holeVideo(id)) await filmTx('readwrite', s => s.put(blob, id + FILM_FORM));
+  filmeAufraeumen();
 };
 
 async function filmeAufraeumen() {
   try {
-    const da = new Set((await alleVideos()).map(v => v.id));
+    const da = new Set((await alleVideos()).map(v => v.id + FILM_FORM));
     for (const id of await filmTx('readonly', s => s.getAllKeys())) {
       if (!da.has(id)) await filmTx('readwrite', s => s.delete(id));
     }

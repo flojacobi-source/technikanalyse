@@ -2,7 +2,7 @@
 import { $ } from './ui.js';
 import * as DB from './speicher.js';
 import { oeffne, schliesse, springe } from './video.js';
-import { sprungZeit, filmMasse } from './logik.js';
+import { sprungZeit, filmMasse, FILM_BREITE } from './logik.js';
 
 export const BILD_HOEHE = 44;  // CSS-Pixel
 const SCHARF = 2;              // doppelt so fein gespeichert
@@ -17,15 +17,15 @@ let mitte = 0;                 // Bild unter der weißen Linie: dort zuerst fül
 const warte = ms => new Promise(r => setTimeout(r, ms));
 
 function neuerFilm(video) {
-  const m = filmMasse(video.zeiten.length, video.vw, video.vh, BILD_HOEHE);
+  const z = video.zeiten, m = filmMasse(z.length, z[z.length - 1] - z[0]);
   const leinwand = document.createElement('canvas');
-  leinwand.width = Math.min(SPALTEN, m.anzahl) * m.breite * SCHARF;
+  leinwand.width = Math.min(SPALTEN, m.anzahl) * FILM_BREITE * SCHARF;
   leinwand.height = Math.ceil(m.anzahl / SPALTEN) * BILD_HOEHE * SCHARF;
   return { ...m, id: video.id, video, leinwand, da: new Uint8Array(m.anzahl), fertig: false };
 }
 
 const platz = (film, k) => {
-  const w = film.breite * SCHARF, h = BILD_HOEHE * SCHARF;
+  const w = FILM_BREITE * SCHARF, h = BILD_HOEHE * SCHARF;
   return { x: k % SPALTEN * w, y: Math.floor(k / SPALTEN) * h, w, h };
 };
 

@@ -7,6 +7,7 @@ export const WERKZEUGE = {
   winkel: ['Winkel', 'M18 4 4 20h17M12 11a11 11 0 0 1 4 9'],
   pfeil: ['Pfeil', 'M4 20 20 4M10 4h10v10'],
   kreis: ['Kreis', 'M12 3a9 9 0 1 0 .01 0'],
+  rechteck: ['Rechteck', 'M4 6h16v12H4z'],
   frei: ['Frei', 'M3 17c4-12 7 6 10-3s5-6 8-6'],
 };
 
@@ -59,6 +60,8 @@ export function form(g, s, v, k, kZahl = k) {
     g.beginPath();
     g.arc(a[0], a[1], Math.hypot(b[0] - a[0], b[1] - a[1]), 0, 7);
     g.stroke();
+  } else if (s.t === 'rechteck') {
+    g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
   } else if (s.t === 'winkel') {
     p.forEach((q, i) => {
       if (i) strecke(g, p[i - 1], q);

@@ -21,6 +21,12 @@ for (const b of $$('[data-i]')) b.prepend(svg(b.dataset.i));
 const aktiv = () => ANSICHTEN[Z.sicht];
 
 // --- Kopfzeile, Sichtbarkeit ---
+// Text im Hochformat, Symbol im Querformat (per CSS)
+function beschrifte(b, text, pfad) {
+  b.replaceChildren(svg(pfad), el('span', '', text));
+  b.setAttribute('aria-label', text);
+}
+
 function kopf() {
   const s = Z.sicht;
   const name = Z.spieler?.name || 'Ohne Namen';
@@ -33,21 +39,21 @@ function kopf() {
   $('#sub').textContent = unter;
   // Im Video: Titel antippen, um den Schlag einzutragen
   $('#titel').disabled = s !== 'video';
-  $('#open').textContent = s === 'spieler' ? 'Zurück' : 'Öffnen';
+  beschrifte($('#open'), s === 'spieler' ? 'Zurück' : 'Öffnen', 'M3 6h6l2 2h10v11H3z');
   $('#open').style.visibility = s === 'liste' ? 'hidden' : '';
   $('#save').style.visibility = s === 'spieler' ? 'hidden' : '';
-  $('#save').textContent = s === 'liste' ? 'Sichern' : 'Speichern';
+  beschrifte($('#save'), s === 'liste' ? 'Sichern' : 'Speichern', 'M12 3v12M7 10l5 5 5-5M4 20h16');
   // Punkt: seit über 30 Tagen nicht alles gesichert
   const punkt = s === 'liste' && !!Z.sicherungFaellig;
   $('#save').classList.toggle('punkt', punkt);
   if (punkt) $('#save').setAttribute('aria-label', 'Sichern, Sicherung ist fällig');
-  else $('#save').removeAttribute('aria-label');
 }
 Z.kopf = kopf;
 
 function rahmen() {
   const s = Z.sicht;
   const buehne = s === 'video' || s === 'vergleich';
+  $('#phone').classList.toggle('imvideo', IM_VIDEO.includes(s));
   $('#stage').hidden = $('#tl').hidden = !buehne;
   $('#v-reihe').hidden = s !== 'reihe';
   $('#v-ordner').hidden = s !== 'liste' && s !== 'spieler';
@@ -72,10 +78,6 @@ function aufbau(erzwingen) {
   if (gewechselt || erzwingen) {
     Z.quer = quer;
     $('#phone').classList.toggle('land', quer);
-    if (quer) {
-      $('#tl').prepend($('#speed'));
-      $('#tl').append($('#play'));
-    } else $('#stage').append($('#speed'), $('#play'));
   }
   if (gewechselt && Z.sicht === 'reihe') Reihe.neu();
   else aktiv()?.zeichne();

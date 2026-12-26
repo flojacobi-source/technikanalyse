@@ -1,25 +1,22 @@
 // Zeitleiste, Filmstreifen und Schrittknöpfe, gemeinsam für Video und Vergleich.
-// Zeitleiste: das Video springt unter den Finger. Film: schieben für Bild für Bild, mit Schwung läuft er aus.
+// Zeitleiste: das Video springt unter den Finger. Film: langsam schieben für Bild für Bild, schnell geschoben bleibt er am Finger.
 import { $, $$, el } from './ui.js';
-import { leisteBild, filmSchieben, filmAuslauf, FILM_PX } from './logik.js';
+import { leisteBild, filmSchieben, filmPx, FILM_BREITE, FILM_SEKUNDEN } from './logik.js';
 import * as Film from './film.js';
 
-// anbieter: { pos(), letztes(), gehe(n), halt(), bereiche(), marken(), text(n), filmBild(n) }
+// anbieter: { pos(), letztes(), gehe(n), halt(), bereiche(), marken(), text(n), filmBild(n), sekunden() }
 let anbieter = null;
 let zug = null;       // Finger auf der Zeitleiste oder auf dem Film
-let schwung = 0;      // Nummer des laufenden Auslaufens, 0 = steht
-let zaehler = 0;
 let fein = 0;         // Stelle des Films mit Nachkommastellen
 let bewegt = 0;       // Zeitpunkt der letzten Änderung
 let zuletzt = -1;
 let spur, fuellung, kopf, stand = '';
 
-export const zieht = () => !!zug || !!schwung;
+export const zieht = () => !!zug;
 // Zeit für Hintergrundarbeit: niemand steuert gerade
 export const ruhig = () => !zieht() && performance.now() - bewegt > 250;
 
 export function setzeAnbieter(a) {
-  schwung = 0;
   zug = null;
   anbieter = a;
   stand = '';
@@ -72,33 +69,36 @@ export function zeichneFilm() {
   if (!anbieter) return;
   const { g, w, h } = flaeche($('#film'));
   if (!w || !h) return;
-  const letztes = anbieter.letztes(), m = w / 2;
-  const xBei = n => m + (n - fein) * FILM_PX;
-  const masse = Film.masse();
-  if (masse) {
+  const letztes = anbieter.letztes(), m = w / 2, px = filmPx(letztes, anbieter.sekunden());
+  const links = m - fein * px, ende = links + (letztes + 1) * px; // Anfang und Ende des Films
+  const skala = h > 45 ? 8 : 0;
+  if (Film.masse()) {
     const mitte = anbieter.filmBild(Math.round(fein));
     if (mitte != null) Film.setzeMitte(mitte);
-    const { felder, breite } = masse, hoch = h - 18;
-    const von = Math.max(0, Math.floor((fein - m / FILM_PX) / felder));
-    for (let j = von; j * felder <= letztes; j++) {
-      const x = xBei(j * felder);
-      if (x > w) break;
-      const b = Math.min(felder, letztes + 1 - j * felder) * FILM_PX - 2;
-      const n = anbieter.filmBild(Math.min(letztes, j * felder + (felder >> 1)));
+    const hoch = h - skala;
+    for (let j = Math.max(0, Math.floor(-links / FILM_BREITE)); ; j++) {
+      const x = links + j * FILM_BREITE;
+      if (x > w || x >= ende) break;
+      const b = Math.min(FILM_BREITE - 1.5, ende - x);
+      const n = anbieter.filmBild(Math.min(letztes, Math.floor((j + 0.5) * FILM_BREITE / px)));
       const s = n == null ? null : Film.stueck(n);
       if (s) {
-        const quer = s.w * b / (breite - 2), hoehe = Math.min(s.h, s.w * hoch / (breite - 2));
-        g.drawImage(s.leinwand, s.x, s.y + (s.h - hoehe) / 2, quer, hoehe, x, 5, b, hoch);
+        const quer = s.w * b / FILM_BREITE, hoehe = Math.min(s.h, s.w * hoch / FILM_BREITE);
+        g.drawImage(s.leinwand, s.x, s.y + (s.h - hoehe) / 2, quer, hoehe, x, 0, b, hoch);
       } else {
         g.fillStyle = '#292b30';
-        g.fillRect(x, 5, b, hoch);
+        g.fillRect(x, 0, b, hoch);
       }
     }
   }
-  g.fillStyle = '#fff6';
-  for (let n = Math.max(0, Math.ceil(fein - m / FILM_PX)); n <= letztes && xBei(n) <= w; n++) {
-    const l = n % 10 ? 5 : 9;
-    g.fillRect(xBei(n) - 0.5, h - l, 1, l);
+  if (skala) {
+    // Striche für Zehntelsekunden, länger bei jeder halben
+    g.fillStyle = '#fff6';
+    const zehntel = FILM_BREITE / FILM_SEKUNDEN / 10;
+    for (let i = Math.max(0, Math.ceil(-links / zehntel)); links + i * zehntel <= Math.min(w, ende); i++) {
+      const l = i % 5 ? 4 : 7;
+      g.fillRect(links + i * zehntel - 0.5, h - l, 1, l);
+    }
   }
   g.fillStyle = '#fff';
   g.fillRect(m - 1.5, 0, 3, h);
@@ -106,17 +106,6 @@ export function zeichneFilm() {
 
 export function starteLeiste(nachZug) {
   const bar = $('#bar'), film = $('#film');
-  // Jede Berührung hält den auslaufenden Film an
-  const steh = () => {
-    if (!schwung) return;
-    schwung = 0;
-    fein = Math.round(fein);
-    zeichneFilm();
-    nachZug?.();
-  };
-  document.addEventListener('pointerdown', steh, true);
-  document.addEventListener('keydown', steh, true);
-
   const fasse = (feld, e, art) => {
     if (!anbieter || zug) return false;
     anbieter.halt();
@@ -162,38 +151,16 @@ export function starteLeiste(nachZug) {
   film.onpointermove = e => {
     if (!meiner(e, 'film')) return;
     const dx = e.clientX - zug.x;
-    zug.v = zug.v * 0.6 + dx / Math.max(4, e.timeStamp - zug.t) * 0.4;
+    zug.v = zug.v * 0.6 + Math.abs(dx) / Math.max(4, e.timeStamp - zug.t) * 0.4;
     zug.x = e.clientX;
     zug.t = e.timeStamp;
-    rolle(filmSchieben(fein, dx, anbieter.letztes()));
+    rolle(filmSchieben(fein, dx, zug.v, filmPx(anbieter.letztes(), anbieter.sekunden()), anbieter.letztes()));
   };
   film.onpointerup = film.onpointercancel = e => {
     if (!meiner(e, 'film')) return;
-    const z = zug;
     zug = null;
-    if (e.type === 'pointercancel' || e.timeStamp - z.t > 60 || Math.abs(z.v) < 0.25) {
-      rolle(Math.round(fein));
-      nachZug?.();
-      return;
-    }
-    const nr = schwung = ++zaehler;
-    let v = z.v, t = performance.now();
-    const lauf = jetzt => {
-      if (schwung !== nr) return;
-      const ms = Math.max(0, Math.min(50, jetzt - t));
-      t = jetzt;
-      const s = filmAuslauf(fein, v, ms, anbieter.letztes());
-      if (!s) {
-        rolle(Math.round(filmSchieben(fein, v * ms, anbieter.letztes())));
-        schwung = 0;
-        nachZug?.();
-        return;
-      }
-      v = s.v;
-      rolle(s.pos);
-      requestAnimationFrame(lauf);
-    };
-    requestAnimationFrame(lauf);
+    rolle(Math.round(fein));
+    nachZug?.();
   };
 
   // Pfeile: ein Bild, bei gedrückt halten wiederholen

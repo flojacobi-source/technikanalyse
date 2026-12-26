@@ -70,6 +70,7 @@ export async function betreten() {
       const z = s.video.zeiten, t = achse[n] + versatz[filmSeite()];
       return t < z[0] - 0.002 || t > z[z.length - 1] + bildDauer(z, z.length - 1) ? null : bildBeiZeit(z, t, 0.002);
     },
+    sekunden: () => achse[achse.length - 1] - achse[0],
     text: n => sekundenText(achse[n] - achse[0]),
   });
   hinweis('Vergleich wird geladen …');

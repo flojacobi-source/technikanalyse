@@ -19,7 +19,7 @@ header{display:flex;align-items:center;gap:10px;height:calc(50px + var(--st));pa
 header .t{flex:1;min-height:44px;min-width:0;text-align:center;line-height:1.25;white-space:nowrap}
 header .t b{font-weight:500;font-size:16px;display:block;overflow:hidden;text-overflow:ellipsis}
 header .t small{font-size:12px;color:var(--soft);display:block;overflow:hidden;text-overflow:ellipsis}
-.hb{height:44px;font-size:15px;min-width:74px;text-align:left}#save{text-align:right}
+.hb{height:40px;font-size:15px;font-weight:500;padding:0 14px;min-width:74px;border-radius:var(--r);background:#24262b}.hb svg{display:none}
 nav{display:flex;height:calc(50px + var(--sb));flex:none;z-index:3;padding:0 8px calc(4px + var(--sb))}
 nav button{flex:1;font-size:12px;color:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav button.on{color:var(--act)}
@@ -35,15 +35,13 @@ canvas{display:block}
 .b{width:var(--bw);height:var(--bh);font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;filter:var(--sh)}
 .b.on{background:var(--on);color:var(--ont)}
 #fly{left:68px;top:10px;flex-wrap:wrap;width:232px;padding:6px;gap:0}
-#fly .b{width:44px;border-radius:10px;filter:none}
+#fly .b{width:73px;border-radius:10px;filter:none}
 #fly i{display:block;width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 1px #0004}
 #fly .dotb{width:55px;height:42px;display:grid;place-items:center;border-radius:10px}#fly .dotb.on{background:#8886}
 #play{width:58px;height:58px;border-radius:50%;background:var(--acc);color:var(--onacc);display:grid;place-items:center;flex:none}
 .stage #play{position:absolute;right:12px;bottom:12px;z-index:2}
 #play svg{width:26px;height:26px;fill:currentColor;stroke:none}
-#speed{height:44px;padding:0 13px;align-items:center;font-size:15px;filter:var(--sh)}
-.stage #speed{left:10px;bottom:18px}
-#tl #speed{position:static;flex:none;padding:0 8px}
+#speed{left:10px;bottom:18px;height:44px;padding:0 13px;align-items:center;font-size:15px;background:#000a}
 .stage.draw .ov,.stage.draw #play{opacity:.12;pointer-events:none}
 #hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:80%;text-align:center;color:var(--soft);font-size:15px;line-height:1.4;pointer-events:none;z-index:1;background:#000b;padding:10px 14px;border-radius:var(--r)}
 
@@ -51,15 +49,16 @@ canvas{display:block}
 #tl .st{width:42px;height:44px;display:grid;place-items:center;flex:none;border-radius:var(--r);user-select:none;-webkit-touch-callout:none}
 #tl .st:active{color:var(--acc)}
 #steuer{flex:1;min-width:0}
-#filmzeile{display:flex;align-items:center;gap:2px}
-#film{flex:1;min-width:0;width:0;height:62px;touch-action:none;cursor:grab;border-radius:10px;background:var(--panel)}
-#bar{margin:0 16px;height:44px;position:relative;touch-action:none;cursor:pointer;border-radius:10px}
-.track{position:absolute;left:0;right:0;top:19px;height:6px;background:var(--bar);border-radius:3px;overflow:hidden}
+#filmzeile{display:flex;align-items:stretch}
+#tl .st{height:auto}
+#film{flex:1;min-width:0;width:0;height:56px;touch-action:none;cursor:grab;border-radius:0 0 8px 8px;background:var(--panel)}
+/* Die Zeitleiste sitzt direkt auf dem Film, der Punkt liegt über beiden */
+#bar{margin:0 42px;height:32px;position:relative;z-index:1;touch-action:none;cursor:pointer}
+.track{position:absolute;left:0;right:0;bottom:0;height:5px;background:#55585f;border-radius:5px 5px 0 0;overflow:hidden}
 .fill{position:absolute;inset:0 auto 0 0;background:var(--act)}
-.span{position:absolute;top:28px;height:3px;border-radius:2px;background:#e9d38a;opacity:.8;pointer-events:none}
-.mark{position:absolute;top:7px;width:2px;height:9px;margin-left:-1px;background:#fff;pointer-events:none}
-.head{position:absolute;top:8px;width:10px;height:28px;margin-left:-5px;border-radius:5px;background:#fff;box-shadow:0 0 0 2px #000}
-#bar.an .head{background:var(--act)}
+.span{position:absolute;bottom:5px;height:3px;border-radius:2px;background:#e9d38a;opacity:.8;pointer-events:none}
+.mark{position:absolute;bottom:5px;width:2px;height:9px;margin-left:-1px;background:#fff;box-shadow:0 0 2px #000;pointer-events:none}
+.head{position:absolute;bottom:-8px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #000,0 1px 5px #000a}
 
 #cmpTop{left:10px;right:10px;top:10px;gap:8px}
 .pick{flex:1;min-width:0;padding:7px 12px;text-align:left;line-height:1.3;overflow:hidden;white-space:nowrap;font-size:14px}
@@ -145,29 +144,39 @@ progress{width:100%;height:10px;accent-color:var(--acc)}
 #v-reihe:not([hidden])~.sheet[hidden]~#toast{top:auto;bottom:calc(120px + var(--sb))}
 .land #v-reihe:not([hidden])~.sheet[hidden]~#toast{bottom:calc(70px + var(--sb))}
 
+.land{--rand:calc(58px + var(--sl));--rechts:calc(66px + var(--sr))}
 .land .stage{position:absolute;inset:0}
-.land .stage:before{content:"";position:absolute;inset:0 0 auto;height:66px;background:linear-gradient(var(--shade),transparent);z-index:1;pointer-events:none}
 .land header{position:absolute;left:0;right:0;top:0;pointer-events:none}
-.land header>*{pointer-events:auto;filter:var(--sh)}.land header small{color:#fff}.land header .t{flex:none;width:min(200px,calc(100vw - 570px));min-width:110px;text-align:left;order:1}
+.land header>*{pointer-events:auto}
+.land header .t{flex:none;width:min(200px,calc(100vw - 570px));min-width:110px;text-align:left;order:1}
 .land header #save{order:4;margin-left:auto}
-.land .rail{top:calc(3px + var(--st));flex-direction:row;gap:4px;left:auto!important}
-.land #right{right:calc(92px + var(--sr))}.land #left{right:calc(92px + var(--sr) + 4 * var(--bw) + 22px)}
-.land #fly{top:54px;left:auto;right:calc(240px + var(--sr))}
-.land nav{position:absolute;right:0;top:58px;width:calc(64px + var(--sr));height:auto;flex-direction:column;padding:4px var(--sr) 4px 0;gap:2px;border-radius:var(--r) 0 0 var(--r)}
+/* Im Video: Name weg, Öffnen und Speichern als Symbole neben den Randspalten */
+.land.imvideo #titel{display:none}
+.land.imvideo .hb{position:absolute;top:calc(8px + var(--st));min-width:0;width:44px;height:44px;padding:0;display:grid;place-items:center;background:#24262bd9}
+.land.imvideo .hb svg{display:block}.land.imvideo .hb span{display:none}
+.land.imvideo #open{left:calc(var(--rand) + 8px)}.land.imvideo #save{right:calc(var(--rechts) + 8px)}
+/* Alle Werkzeuge untereinander am linken Rand */
+.land{--wh:min(46px,calc((100dvh - 8px) / 7))}
+.land .rail{gap:0;left:calc(1px + var(--sl));right:auto}
+.land .rail .b{width:56px;height:var(--wh)}
+.land #left{left:calc(1px + var(--sl));top:calc(50% - 3.5 * var(--wh))}.land #right{right:auto;top:calc(50% - .5 * var(--wh))}
+.land #cmpRight{right:auto;top:auto;bottom:calc(8px + var(--sb))}
+.land #fly{top:calc(58px + var(--st));left:calc(var(--rand) + 8px)}
+.land nav{position:absolute;right:0;top:calc(4px + var(--st));width:calc(64px + var(--sr));height:auto;flex-direction:column;padding:0 var(--sr) 0 0;gap:0}
 .land nav button{flex:none;height:46px;font-size:11px;color:#fff;filter:var(--sh)}
 .land nav button.on{color:var(--act)}
 .land nav.seite{color:var(--text)}
-.land #tl{position:absolute;left:0;right:0;bottom:0;padding:4px calc(10px + var(--sr)) calc(5px + var(--sb)) calc(10px + var(--sl));background:linear-gradient(transparent,var(--shade) 35%)}
-.land #bar{height:36px}.land .track{top:15px}.land .span{top:24px}.land .mark{top:4px}.land .head{top:5px;height:26px}
-.land #film{height:52px}
-.land #tl #play{width:48px;height:48px;margin-left:4px}
-.land #cmpTop{top:56px;left:calc(10px + var(--sl));right:auto;width:160px;flex-direction:column}.land .pick{flex:none}
-.land #cmpTools{top:6px;bottom:auto;left:auto;right:calc(92px + var(--sr))}
-.land #cmpRight{top:auto;bottom:calc(100px + var(--sb));right:calc(82px + var(--sr))}
-.land #adjBox{top:52px;bottom:auto;left:auto;right:calc(92px + var(--sr))}
-.land #mix{bottom:calc(98px + var(--sb));width:150px;left:calc(14px + var(--sl))}
+.land .stage #play{width:50px;height:50px;right:calc(7px + var(--sr));bottom:calc(8px + var(--sb))}
+.land #speed{left:auto;right:calc(3px + var(--sr));bottom:calc(66px + var(--sb));width:58px;height:40px;padding:0;gap:3px;justify-content:center;font-size:14px}
+.land #tl{position:absolute;left:var(--rand);right:var(--rechts);bottom:0;padding:0 0 calc(4px + var(--sb))}
+.land #tl .st{filter:var(--sh)}
+.land #film{height:34px}
+.land #cmpTop{top:calc(58px + var(--st));left:calc(var(--rand) + 8px);right:auto;width:160px;flex-direction:column}.land .pick{flex:none}
+.land #cmpTools{top:calc(10px + var(--st));bottom:auto;left:auto;right:calc(var(--rechts) + 60px)}
+.land #adjBox{top:calc(58px + var(--st));bottom:auto;left:auto;right:calc(var(--rechts) + 8px)}
+.land #mix{bottom:calc(66px + var(--sb));width:150px;left:calc(var(--rand) + 10px)}
 .land .page{padding:calc(50px + var(--st)) calc(72px + var(--sr)) 0 0}
-.land #cropbar{position:absolute;top:calc(1px + var(--st));right:calc(92px + var(--sr));z-index:4}
+.land #cropbar{position:absolute;top:calc(8px + var(--st));right:calc(var(--rechts) + 60px);z-index:4}
 .land #cz{width:110px;flex:none}
 .land .grid.five{grid-template-columns:repeat(5,1fr);gap:8px}.land .grid.five canvas,.land .five .empty{max-height:min(205px,calc(100dvh - 170px))}
 .land .five .n{font-size:12.5px;padding:8px 7px}
