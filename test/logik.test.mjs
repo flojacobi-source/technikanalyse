@@ -102,17 +102,17 @@ test('Haltestellen aus Strichen und Kommentaren', () => {
 
 test('Export: Länge, Standbild 1 s, Marken 1 s davor und danach', () => {
   const plan = L.exportPlan({ zeiten, keys: [45], von: 0, bis: 89, tempo: 1 });
-  assert.equal(plan.length, 90 + 30);
-  const start = plan.findIndex((p, i) => p.bild === 45 && plan[i + 29]?.bild === 45);
+  assert.equal(plan.length, 90 + 90);
+  const start = plan.findIndex((p, i) => p.bild === 45 && plan[i + 89]?.bild === 45);
   assert.equal(start, 45);
-  assert.ok(plan.slice(45, 75).every(p => p.bild === 45 && p.marken[0] === 45));
+  assert.ok(plan.slice(45, 135).every(p => p.bild === 45 && p.marken[0] === 45));
   assert.deepEqual(plan[14].marken, []);
   assert.deepEqual(plan[15].marken, [45]);
 });
 
 test('Export mit ¼×, Teilbereich und Halt am Anfang und Ende', () => {
   const plan = L.exportPlan({ zeiten, keys: [30, 59], von: 30, bis: 59, tempo: 0.25 });
-  assert.equal(plan.length, 30 * 4 + 2 * 30);
+  assert.equal(plan.length, 30 * 4 + 2 * 90);
   assert.equal(plan[0].bild, 30);
   assert.equal(plan.at(-1).bild, 59);
   assert.ok(plan.every(p => p.bild >= 30 && p.bild <= 59));
@@ -128,6 +128,12 @@ test('Exportgröße: gerade und höchstens 1920', () => {
   assert.deepEqual(L.exportGroesse(3840, 2160), { breite: 1920, hoehe: 1080 });
   assert.deepEqual(L.exportGroesse(1081, 1921), { breite: 1080, hoehe: 1920 });
   assert.deepEqual(L.exportGroesse(321, 241), { breite: 322, hoehe: 242 });
+});
+
+test('Griff ziehen: folgt dem Finger über die ganze Leiste', () => {
+  assert.equal(L.griffZiehen(0, 150, 300, 900), 450);
+  assert.equal(L.griffZiehen(450, -150, 300, 900), 0);
+  assert.equal(L.griffZiehen(450, 999, 300, 900), 900);
 });
 
 test('Wischen: langsam 8 px je Bild, schnell große Schritte, begrenzt', () => {

@@ -83,15 +83,15 @@ async function ladePose() {
 }
 
 // Ein Bild mit Ausschnitt, Pose, Strichen und Kommentaren zeichnen
-function male(g, bild, v, k) {
+function male(g, bild, v, k, kStrich) {
   const bm = bilder.get(bild);
   if (!bm) return;
   g.drawImage(bm, v.X, v.Y, v.S, v.S * a());
   if (Z.poseAn) {
     const marken = Pose.gemerkt(Z.video.id, bild);
-    if (marken) pose(g, marken, v, k, a());
+    if (marken) pose(g, marken, v, kStrich, a());
   }
-  inhaltZeichnen(g, Z.inhalt, bild, v, k, ausschnittRechteck(Z.inhalt.ausschnitt, a()));
+  inhaltZeichnen(g, Z.inhalt, bild, v, k, ausschnittRechteck(Z.inhalt.ausschnitt, a()), 1, kStrich);
 }
 
 function aufbauen() {
@@ -148,7 +148,7 @@ export function zeichne() {
     g.beginPath();
     g.rect(fit.ox, fit.oy, fit.s, fit.s * a());
     g.clip();
-    male(g, +cv.dataset.bild, v, einheit(v, a(), 0.45));
+    male(g, +cv.dataset.bild, v, einheit(v, a(), 0.45), einheit({ S: fit.s }, a(), 0.45));
     g.restore();
   }
 }
@@ -183,7 +183,7 @@ function zelle(g, bild, x, y, w, h) {
   g.beginPath();
   g.rect(x, y, w, h);
   g.clip();
-  male(g, bild, v, einheit(v, a(), 0.7 * w / 400));
+  male(g, bild, v, einheit(v, a(), 0.7 * w / 400), einheit({ S: w }, a(), 0.7 * w / 400));
   g.restore();
 }
 

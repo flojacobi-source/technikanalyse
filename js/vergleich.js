@@ -277,7 +277,7 @@ function male(g, w, h, min = 0.7) {
       const marken = Pose.gemerkt(s.video.id, s.bild);
       if (marken) {
         g.globalAlpha = E.ueber ? Math.min(1, n ? 2 * E.mix : 2 - 2 * E.mix) : 1;
-        pose(g, marken, v, einheit(v, a, min), a, { farbe: POSEFARBE[n], zahlen: false });
+        pose(g, marken, v, einheit({ S: fit.s }, a, min), a, { farbe: POSEFARBE[n], zahlen: false });
       }
     }
     g.restore();
@@ -338,10 +338,8 @@ export function zeichne() {
   for (const b of $$('[data-mv]')) b.classList.toggle('on', +b.dataset.mv === E.mv);
   $('#cpose').classList.toggle('on', Z.poseAn);
   $('#cpose').setAttribute('aria-pressed', Z.poseAn);
-  const geaendert = E.zoom.some(t => Math.abs(t.s - 1) > 0.02 || Math.hypot(t.x, t.y) > 0.005);
-  $('#zoom').hidden = !geaendert || spielt;
-  const z = E.zoom[E.mv % 2];
-  $('#zoom').textContent = z.s.toFixed(1).replace('.', ',') + '× zurücksetzen';
+  $('#zoom').hidden = true;
+  $('#lage').disabled = !E.zoom.some(t => Math.abs(t.s - 1) > 0.02 || Math.hypot(t.x, t.y) > 0.005);
   if (seiten[0]?.bereit && !seiten[1]) {
     hinweis('Für den Vergleich brauchst Du ein zweites Video. Füge eines hinzu oder tippe auf „Nachher“ und wähle eines bei einem anderen Spieler.');
   } else if (da().length) hinweis('');
@@ -349,7 +347,7 @@ export function zeichne() {
   zeichneLeiste();
 }
 
-export function zoomZurueck() {
+function zoomZurueck() {
   E.zoom = [zoomNeu(), zoomNeu()];
   merke();
   zeichne();
@@ -548,6 +546,7 @@ $('#mix').oninput = () => { E.mix = $('#mix').value / 100; zeichne(); };
 $('#mix').onchange = merke;
 $('#side').onclick = () => { E.ueber = !E.ueber; merke(); zeichne(); };
 $('#adj').onclick = () => { $('#adjBox').hidden = !$('#adjBox').hidden; zeichne(); };
+$('#lage').onclick = zoomZurueck;
 $('#mir').onclick = () => { E.spiegeln = !E.spiegeln; merke(); zeichne(); };
 for (const b of $$('[data-mv]')) b.onclick = () => { E.mv = +b.dataset.mv; merke(); zeichne(); };
 for (const b of $$('[data-off]')) {

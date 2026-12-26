@@ -47,7 +47,8 @@ function saubererInhalt(x, id, anzahl) {
     id,
     striche: proBild(i.striche, s => objekt(s) && ['linie', 'winkel', 'pfeil', 'kreis', 'frei'].includes(s.t)
       && typeof s.c === 'string' && Array.isArray(s.p) && s.p.length > 0 && s.p.every(punkt)),
-    texte: proBild(i.texte, o => objekt(o) && typeof o.t === 'string' && zahl(o.x) && zahl(o.y)),
+    texte: proBild(i.texte, o => objekt(o) && typeof o.t === 'string' && zahl(o.x) && zahl(o.y)
+      && (o.g === undefined || (zahl(o.g) && o.g >= 0.1 && o.g <= 5))),
     zoom: lage(i.zoom),
     ausschnitt: lage(i.ausschnitt),
     tempo: [1, 0.5, 0.25].includes(i.tempo) ? i.tempo : 1,

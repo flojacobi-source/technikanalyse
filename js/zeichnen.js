@@ -12,6 +12,9 @@ export const WERKZEUGE = {
 
 // Größe einer Zeicheneinheit in Zielpixeln (kurze Videoseite = 360 Einheiten),
 // mit Mindestgröße, damit Striche auf dem Schirm sichtbar bleiben.
+// Striche und Pose wachsen beim Zoomen nicht mit: dafür v mit der ungezoomten Breite S übergeben.
+// Winkelzahlen auf dem Handy nie kleiner als 11 px
+export const ZAHL_MIN = 11 / 9;
 export const einheit = (v, a, min = 0.7) => Math.max(min, v.S * Math.min(1, a) / 360);
 
 // Die Ausrichtung kann vom Aufrufer verstellt sein (z. B. Beschriftung der Bildreihe)
@@ -27,24 +30,27 @@ function strecke(g, a, b) {
   g.stroke();
 }
 
-function zahl(g, text, p, farbe, k) {
-  g.font = `600 ${15 * k}px system-ui,sans-serif`;
+function zahl(g, text, p, farbe, k, links = false) {
+  const x = p[0] + (links ? -5 : 5) * k, y = p[1] + 3 * k;
+  g.textAlign = links ? 'right' : 'left';
+  g.font = `600 ${9 * k}px system-ui,sans-serif`;
   g.lineJoin = 'round';
-  g.lineWidth = 4 * k;
+  g.lineWidth = 2 * k;
   g.strokeStyle = '#0c0d11';
-  g.strokeText(text, p[0] + 10 * k, p[1] - 7 * k);
+  g.strokeText(text, x, y);
   g.fillStyle = farbe;
-  g.fillText(text, p[0] + 10 * k, p[1] - 7 * k);
+  g.fillText(text, x, y);
+  g.textAlign = 'start';
 }
 
 // s = {t: Werkzeug, c: Farbe, p: Punkte in Videokoordinaten}
-export function form(g, s, v, k) {
+export function form(g, s, v, k, kZahl = k) {
   textStart(g);
   const p = s.p.map(q => zumSchirm(v, q));
   const a = p[0], b = p[p.length - 1];
   g.lineCap = g.lineJoin = 'round';
   g.strokeStyle = s.c;
-  g.lineWidth = 4 * k;
+  g.lineWidth = 1.2 * k;
   if (s.t === 'frei') {
     g.beginPath();
     p.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q)));
@@ -57,23 +63,25 @@ export function form(g, s, v, k) {
     p.forEach((q, i) => {
       if (i) strecke(g, p[i - 1], q);
       g.beginPath();
-      g.arc(q[0], q[1], 5 * k, 0, 7);
+      g.arc(q[0], q[1], 1.8 * k, 0, 7);
       g.fillStyle = s.c;
       g.fill();
     });
-    if (p.length === 3) zahl(g, winkel(...s.p) + '°', p[1], s.c, k);
+    if (p.length === 3) zahl(g, winkel(...s.p) + '°', p[1], s.c, kZahl);
   } else {
     strecke(g, a, b);
     if (s.t === 'pfeil') {
       const w = Math.atan2(b[1] - a[1], b[0] - a[0]);
-      for (const d of [2.6, -2.6]) strecke(g, b, [b[0] + 18 * k * Math.cos(w + d), b[1] + 18 * k * Math.sin(w + d)]);
+      for (const d of [2.6, -2.6]) strecke(g, b, [b[0] + 10 * k * Math.cos(w + d), b[1] + 10 * k * Math.sin(w + d)]);
     }
   }
 }
 
 // Kommentarkasten. Er bleibt innerhalb von "rahmen" (Videokoordinaten); die gespeicherte
 // Position wird nicht verändert. Gibt die Lage zurück (für das Antippen).
+// o.g = eigene Textgröße (1 = normal)
 export function kommentar(g, o, v, k, rahmen) {
+  k *= o.g || 1;
   textStart(g);
   g.font = `${15 * k}px system-ui,sans-serif`;
   const zeilen = [];
@@ -115,9 +123,9 @@ export function kommentar(g, o, v, k, rahmen) {
 }
 
 // Striche und Kommentare eines Bildes. Gibt die Kommentar-Lagen zurück.
-export function inhaltZeichnen(g, inhalt, bild, v, k, rahmen, alpha = 1) {
+export function inhaltZeichnen(g, inhalt, bild, v, k, rahmen, alpha = 1, kStrich = k, kZahl = kStrich) {
   g.globalAlpha = alpha;
-  for (const s of inhalt.striche[bild] || []) form(g, s, v, k);
+  for (const s of inhalt.striche[bild] || []) form(g, s, v, kStrich, kZahl);
   const lagen = (inhalt.texte[bild] || []).map(o => kommentar(g, o, v, k, rahmen));
   g.globalAlpha = 1;
   return lagen;
@@ -130,13 +138,13 @@ const KNOCHEN = [
 const GELENKE = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
 const WINKEL = [[11, 13, 15], [12, 14, 16], [23, 25, 27], [24, 26, 28]];
 
-export function pose(g, marken, v, k, a, { farbe = '#fff', zahlen = true } = {}) {
+export function pose(g, marken, v, k, a, { farbe = '#fff', zahlen = true, kZahl = k } = {}) {
   textStart(g);
   const m = poseZuBild(marken, a);
   const da = i => m[i] && m[i].v >= 0.5;
   const s = i => zumSchirm(v, m[i].p);
   g.lineCap = g.lineJoin = 'round';
-  for (const [c, breite] of [['#0c0d11', 6], [farbe, 3]]) {
+  for (const [c, breite] of [['#0c0d11', 1.8], [farbe, 0.9]]) {
     g.strokeStyle = c;
     g.lineWidth = breite * k;
     for (const [x, y] of KNOCHEN) if (da(x) && da(y)) strecke(g, s(x), s(y));
@@ -145,15 +153,19 @@ export function pose(g, marken, v, k, a, { farbe = '#fff', zahlen = true } = {})
     if (!da(i)) continue;
     const p = s(i);
     g.beginPath();
-    g.arc(p[0], p[1], (i === 0 ? 9 : 5) * k, 0, 7);
+    g.arc(p[0], p[1], (i === 0 ? 2.7 : 1.5) * k, 0, 7);
     g.fillStyle = farbe;
     g.fill();
-    g.lineWidth = 2 * k;
+    g.lineWidth = 0.5 * k;
     g.strokeStyle = '#0c0d11';
     g.stroke();
   }
   if (!zahlen) return;
-  for (const [x, y, z] of WINKEL) {
-    if (da(x) && da(y) && da(z)) zahl(g, winkel(m[x].p, m[y].p, m[z].p) + '°', s(y), farbe, k);
-  }
+  // Zahlen nach außen setzen, damit sie den Körper nicht verdecken und nicht zusammenstoßen
+  WINKEL.forEach(([x, y, z], i) => {
+    if (!da(x) || !da(y) || !da(z)) return;
+    const anderes = WINKEL[i ^ 1][1];
+    const mitte = da(anderes) ? m[anderes].p[0] : m[x].p[0];
+    zahl(g, winkel(m[x].p, m[y].p, m[z].p) + '°', s(y), farbe, kZahl, m[y].p[0] < mitte);
+  });
 }

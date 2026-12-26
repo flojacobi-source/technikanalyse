@@ -1,7 +1,7 @@
 // Leiste und Schrittknöpfe, gemeinsam für Video und Vergleich.
-// Antippen springt, langsam wischen = Bild für Bild, schnell wischen = große Schritte.
+// Griff ziehen = das Video folgt dem Finger. Daneben: antippen springt, langsam wischen = Bild für Bild, schnell wischen = große Schritte.
 import { $, $$, el } from './ui.js';
-import { wischen } from './logik.js';
+import { wischen, griffZiehen } from './logik.js';
 
 // anbieter: { pos(), letztes(), gehe(n), halt(), bereiche(), marken(), text(n) }
 let anbieter = null;
@@ -56,11 +56,21 @@ export function starteLeiste(nachZug) {
   bar.onpointerdown = e => {
     if (!anbieter) return;
     anbieter.halt();
-    zug = { sx: e.clientX, x: e.clientX, t: e.timeStamp, pos: anbieter.pos(), bewegt: false, v: 0 };
+    // Etwas größer als der sichtbare Griff, damit er sich mit dem Daumen leicht fassen lässt
+    const r = kopf?.getBoundingClientRect();
+    const griff = !!r && Math.abs(e.clientX - (r.left + r.right) / 2) <= 24;
+    kopf?.classList.toggle('fest', griff);
+    zug = { griff, start: anbieter.pos(), sx: e.clientX, x: e.clientX, t: e.timeStamp, pos: anbieter.pos(), bewegt: false, v: 0 };
     try { bar.setPointerCapture(e.pointerId); } catch {}
   };
   bar.onpointermove = e => {
     if (!zug) return;
+    if (zug.griff) {
+      if (!zug.bewegt && Math.abs(e.clientX - zug.sx) < 3) return;
+      zug.bewegt = true;
+      anbieter.gehe(Math.round(griffZiehen(zug.start, e.clientX - zug.sx, bar.getBoundingClientRect().width, anbieter.letztes())));
+      return;
+    }
     if (!zug.bewegt) {
       if (Math.abs(e.clientX - zug.sx) < 6) return;
       zug.bewegt = true;
@@ -78,10 +88,11 @@ export function starteLeiste(nachZug) {
   bar.onpointerup = e => {
     const z = zug;
     zug = null;
-    if (z && !z.bewegt) anbieter.gehe(bei(e));
+    kopf?.classList.remove('fest');
+    if (z && !z.bewegt && !z.griff) anbieter.gehe(bei(e));
     nachZug?.();
   };
-  bar.onpointercancel = () => { zug = null; nachZug?.(); };
+  bar.onpointercancel = () => { zug = null; kopf?.classList.remove('fest'); nachZug?.(); };
   bar.onkeydown = e => {
     const d = { ArrowLeft: -1, ArrowRight: 1, Home: -1e9, End: 1e9 }[e.key];
     if (!d || !anbieter) return;

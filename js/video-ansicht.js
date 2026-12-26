@@ -4,9 +4,9 @@ import { Z, sichern } from './zustand.js';
 import { oeffne, schliesse, springe } from './video.js';
 import {
   einpassen, ansicht, zumBild, zumSchirm, zoomen, begrenzen, bildBeiZeit, sprungZeit, beimAbspielen, angehalten,
-  halt, haltestellen, ausschnitt, reiheEinfuegen, dateiname, datumText, sekundenText, PHASEN,
+  halt, haltestellen, ausschnitt, reiheEinfuegen, dateiname, HALT, datumText, sekundenText, PHASEN,
 } from './logik.js';
-import { FARBEN, FARBNAMEN, WERKZEUGE, einheit, form, inhaltZeichnen, pose } from './zeichnen.js';
+import { FARBEN, FARBNAMEN, WERKZEUGE, einheit, ZAHL_MIN, form, inhaltZeichnen, pose } from './zeichnen.js';
 import { setzeAnbieter, zeichneLeiste, geste, flaeche, zieht } from './leiste.js';
 import * as Pose from './pose.js';
 
@@ -25,6 +25,7 @@ let letzterHalt = -1;
 let suchLauf = null;
 let cur = null;           // begonnene Zeichnung
 let ziehen = null;        // Kommentar wird verschoben
+let kneif = null;         // Kommentar, dessen Größe zwei Finger ändern
 let malt = false, bewegt = false, gekniffen = false;
 let lagen = [];           // Kommentar-Lagen im aktuellen Bild
 let V = null, F = null;   // Ansicht und Einpassung
@@ -191,7 +192,7 @@ async function anhalten(k, nr) {
     if (k >= N()) return ende(nr);
     haltend = false;
     try { await q.play(); } catch { pause(); }
-  }, 1000);
+  }, HALT * 1000);
 }
 
 function ende(nr) {
@@ -249,10 +250,10 @@ export function zeichne() {
     const direkt = spielt && !haltend && q.readyState >= 2;
     if (direkt || gezeigt >= 0 || spielt) g.drawImage(direkt ? q : puffer, V.X, V.Y, V.S, V.S * a());
     const bild = spielt ? f : gezeigt >= 0 ? gezeigt : f;
-    const k = einheit(V, a());
+    const k = einheit(V, a()), kStrich = einheit({ S: F.s }, a()), kZahl = Math.max(kStrich, ZAHL_MIN);
     if (Z.poseAn && !spielt && gezeigt === f) {
       const marken = Pose.gemerkt(Z.video.id, f);
-      if (marken) pose(g, marken, V, k, a());
+      if (marken) pose(g, marken, V, kStrich, a(), { kZahl });
     }
     const z = Z.video.zeiten, tempo = Z.inhalt.tempo;
     const keys = haltestellen(Z.inhalt, N() + 1);
@@ -261,10 +262,10 @@ export function zeichne() {
     const rahmen = { x: 0, y: 0, w: 1, h: a() };
     // Das aktuelle Bild zuletzt, damit es oben liegt
     for (const s of sichtbar.sort((x, y) => x.alpha - y.alpha)) {
-      const l = inhaltZeichnen(g, Z.inhalt, s.k, V, k, rahmen, s.alpha);
+      const l = inhaltZeichnen(g, Z.inhalt, s.k, V, k, rahmen, s.alpha, kStrich, kZahl);
       if (s.k === bild && !spielt) lagen = l;
     }
-    if (cur) form(g, cur, V, k);
+    if (cur) form(g, cur, V, kStrich, kZahl);
   }
 
   const [name, pfad] = WERKZEUGE[Z.werkzeug];
@@ -332,6 +333,10 @@ export function unten(e) {
   if (zeiger.size === 1) bewegt = gekniffen = false;
   else {
     malt = false;
+    // Liegt der erste Finger oder die Mitte auf einem Kommentar, ändert sich dessen Größe statt des Zooms
+    const [p, q2] = [...zeiger.values()];
+    kneif = spielt || gezeigt !== f || cur ? null : (ziehen?.l
+      || kommentarBei({ clientX: (p[0] + q2[0]) / 2, clientY: (p[1] + q2[1]) / 2 }))?.o || null;
     ziehen = null;
     if (cur && cur.t !== 'winkel') cur = null;
     gekniffen = true;
@@ -362,6 +367,10 @@ export function bewegen(e) {
   if (zeiger.size > 1) {
     bewegt = true;
     const G = geste(zeiger, e, c);
+    if (kneif) {
+      textGroesse(kneif, (kneif.g || 1) * G.faktor);
+      return;
+    }
     const basis = { S: F.s, X: F.ox, Y: F.oy };
     const von = zumBild(basis, ...G.alt), nach = zumBild(basis, ...G.neu);
     const z = Z.inhalt.zoom;
@@ -424,17 +433,44 @@ export function rad(e) {
 }
 
 // --- Kommentare ---
+const TEXT_MIN = 0.3, TEXT_MAX = 2;
+let letzteGroesse = 1; // gilt für den nächsten neuen Kommentar
+
+// Größe ändern, die Mitte bleibt an ihrer Stelle
+function textGroesse(o, g, inhalt = Z.inhalt) {
+  g = Math.max(TEXT_MIN, Math.min(TEXT_MAX, g));
+  const l = lagen.find(l => l.o === o), n = g / (o.g || 1);
+  if (l) {
+    o.x = Math.max(0, l.x - l.w * (n - 1) / 2);
+    o.y = Math.max(0, l.y - l.h * (n - 1) / 2);
+  }
+  o.g = letzteGroesse = g;
+  sichern(inhalt);
+  zeichne();
+}
+
 function notiz(o) {
   pause();
   const bild = f, inhalt = Z.inhalt;
   const raum = V ? ausschnitt(V, c.clientWidth, c.clientHeight, Z.video.vw, Z.video.vh) : null;
+  const vorher = o && { x: o.x, y: o.y, g: o.g }, groesseVorher = letzteGroesse;
+  let gilt = false;
   blatt(o ? 'Kommentar ändern' : 'Kommentar', d => {
     const t = el('textarea');
     t.value = o?.t || '';
     t.maxLength = 300;
     t.placeholder = 'Kommentar';
     t.setAttribute('aria-label', 'Kommentar');
-    d.append(t);
+    // Beim Ändern sieht man die neue Größe sofort im Bild
+    const zeile = el('label', 'regler', 'Größe');
+    const s = el('input');
+    s.type = 'range';
+    s.min = TEXT_MIN * 100;
+    s.max = TEXT_MAX * 100;
+    s.value = (o ? o.g || 1 : letzteGroesse) * 100;
+    s.oninput = () => { if (o) textGroesse(o, s.value / 100, inhalt); else letzteGroesse = s.value / 100; };
+    zeile.append(s);
+    d.append(t, zeile);
     const weg = () => {
       inhalt.texte[bild] = (inhalt.texte[bild] || []).filter(x => x !== o);
       sichern(inhalt);
@@ -442,6 +478,7 @@ function notiz(o) {
     };
     const fertig = () => {
       const text = t.value.trim();
+      gilt = true;
       schliesseBlatt();
       if (o) {
         if (text) { o.t = text; sichern(inhalt); zeichne(); }
@@ -449,7 +486,7 @@ function notiz(o) {
       } else if (text) {
         const vw = Z.video.vw, n = (inhalt.texte[bild] || []).length;
         const r = raum || { x: 0, y: 0, w: vw, h: Z.video.vh };
-        (inhalt.texte[bild] ??= []).push({ t: text, x: (r.x + r.w * 0.05) / vw, y: (r.y + r.h * (0.72 - (n % 4) * 0.16)) / vw });
+        (inhalt.texte[bild] ??= []).push({ t: text, g: letzteGroesse, x: (r.x + r.w * 0.05) / vw, y: (r.y + r.h * (0.72 - (n % 4) * 0.16)) / vw });
         sichern(inhalt);
         zeichne();
       }
@@ -458,7 +495,18 @@ function notiz(o) {
     if (o) k.unshift(knopf('cta danger', 'Löschen', () => { schliesseBlatt(); weg(); }));
     reihe(d, ...k);
     t.focus();
-  }, { oben: true });
+  }, {
+    oben: true,
+    klar: true,
+    zu: () => {
+      if (gilt) return;
+      letzteGroesse = groesseVorher;
+      if (!o) return;
+      Object.assign(o, vorher);
+      sichern(inhalt);
+      Z.zeichne();
+    },
+  });
 }
 
 // --- Pose ---
@@ -519,8 +567,9 @@ async function foto() {
   g.drawImage(puffer, r.x, r.y, r.w, r.h, 0, 0, r.aw, r.ah);
   const v = { S: video.vw * r.f, X: -r.x * r.f, Y: -r.y * r.f };
   const k = einheit(v, a(), 0.7 * r.aw / 400);
-  if (marken) pose(g, marken, v, k, a());
-  inhaltZeichnen(g, inhalt, bild, v, k, { x: 0, y: 0, w: 1, h: a() });
+  const kStrich = einheit({ S: v.S / inhalt.zoom.s }, a(), 0.7 * r.aw / 400);
+  if (marken) pose(g, marken, v, kStrich, a());
+  inhaltZeichnen(g, inhalt, bild, v, k, { x: 0, y: 0, w: 1, h: a() }, 1, kStrich);
   try {
     const name = dateiname([Z.spieler.name, video.schlag, datumText(video.datum), 'Bild' + (bild + 1)]);
     ergebnis('Foto', [await alsJpg(out, name)]);

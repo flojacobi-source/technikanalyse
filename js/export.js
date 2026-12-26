@@ -3,7 +3,7 @@ import { $, el, knopf, toast, blatt, schliesseBlatt, reihe, ergebnis } from './u
 import { Z } from './zustand.js';
 import { oeffne, schliesse, springe } from './video.js';
 import {
-  exportPlan, exportGroesse, sprungZeit, bildBeiZeit, haltestellen, beimAbspielen, halt, dateiname, datumText, sekundenText,
+  exportPlan, exportGroesse, sprungZeit, bildBeiZeit, haltestellen, beimAbspielen, halt, dateiname, datumText, sekundenText, HALT,
 } from './logik.js';
 import { einheit, inhaltZeichnen } from './zeichnen.js';
 import { mp4Bauen } from './mp4schreiben.js';
@@ -115,7 +115,7 @@ async function mitRecorder(o) {
     const standbild = async k => {
       q.pause();
       await springe(q, sprungZeit(zeiten, k, q.duration));
-      for (let i = 0; i < 20 && !signal.aborted; i++) {
+      for (let i = 0; i < 20 * HALT && !signal.aborted; i++) {
         male(q, marken(zeiten[k]));
         await warte(50);
       }

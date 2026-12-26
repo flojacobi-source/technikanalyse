@@ -91,7 +91,8 @@ export function sprungZeit(zeiten, n, dauer) {
 export const bilderAusRate = (dauer, fps) =>
   Array.from({ length: Math.max(1, Math.floor(dauer * fps + 0.01)) }, (_, i) => i / fps);
 
-// --- 3-Sekunden-Logik: 1 s vorher sichtbar, 1 s Halt, 1 s danach ---
+// --- Zeichnungen sind 5 s zu sehen: 1 s vorher, HALT Sekunden Standbild, 1 s danach ---
+export const HALT = 3;
 // tempo = Wiedergabetempo; 1 s Betrachtungszeit entspricht tempo Sekunden Video.
 
 export const beimAbspielen = (keys, zeiten, t, tempo) =>
@@ -128,7 +129,7 @@ export function exportPlan({ zeiten, keys, von, bis, tempo, fps = 30 }) {
   const standbild = () => {
     const k = halte[h++];
     const bild = { bild: k, marken: marken(zeiten[k]) };
-    for (let i = 0; i < fps; i++) plan.push(bild);
+    for (let i = 0; i < fps * HALT; i++) plan.push(bild);
   };
   for (let i = 0; i < anzahl; i++) {
     const t = anfang + i * tempo / fps;
@@ -180,6 +181,9 @@ export function vergleichsAchse(zeitenA, zeitenB, versatz) {
   for (let t = achse[achse.length - 1] + d; t < bis + d / 2; t += d) achse.push(t);
   return achse;
 }
+
+// Griff der Leiste ziehen: das Video folgt genau dem Finger
+export const griffZiehen = (start, weg, breite, letztes) => Math.max(0, Math.min(letztes, start + weg / breite * letztes));
 
 export const vergleichsBild = (zeiten, t, versatz) => bildBeiZeit(zeiten, t + versatz, 0.002);
 

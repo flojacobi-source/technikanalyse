@@ -55,6 +55,7 @@ canvas{display:block}
 .fill{position:absolute;inset:0 auto 0 0;background:#a9c3ea;opacity:.6}
 .span{position:absolute;bottom:0;height:3px;background:#e9d38a;opacity:.8}
 .head{position:absolute;top:29px;width:28px;height:28px;margin:-14px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0008}
+.head.fest{transform:scale(1.2)}
 .mark{position:absolute;top:10px;width:1.6px;height:10px;margin-left:-.8px;background:#fff;pointer-events:none}
 
 #cmpTop{left:10px;right:10px;top:10px;gap:8px}
@@ -70,6 +71,7 @@ canvas{display:block}
 #adjBox{left:10px;bottom:98px;flex-direction:column;gap:0;padding:4px}
 #adjBox div{display:flex;align-items:center}
 .mini{height:42px;padding:0 12px;font-size:14px;border-radius:10px;min-width:40px}
+.mini:disabled{opacity:.35}
 .mini.on{background:#fff;color:#000}
 input[type=range]{flex:1;min-width:0;accent-color:var(--acc);height:40px}
 
@@ -102,6 +104,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--acc);height:40px}
 .chips{display:flex;gap:6px;overflow:auto;padding:10px 0;scrollbar-width:none;flex:none}
 .chips button{flex:none;height:40px;padding:0 14px;border-radius:99px;background:var(--panel);font-size:14px}.chips button.on{background:var(--text);color:var(--bg)}
 input[type=text],textarea{width:100%;font:16px system-ui,sans-serif;padding:11px 12px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--r);user-select:text;-webkit-user-select:text}
+.regler{display:flex;align-items:center;gap:12px;color:var(--soft);font-size:14px;margin-top:8px}
 textarea{height:80px;display:block;resize:none}
 
 .sheet{position:absolute;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:5}
@@ -172,6 +175,7 @@ progress{width:100%;height:10px;accent-color:var(--acc)}
 .land .sheet.clear{justify-content:flex-end}
 .land .sheet.clear>div{max-width:370px;height:100%;border-radius:20px 0 0 20px;padding:10px calc(14px + var(--sr)) calc(10px + var(--sb)) 14px}
 .land .sheet.clear p{margin:4px 0;font-size:13px;line-height:1.35}
+.land .sheet textarea{height:54px}
 .land .sheet.clear h2{margin-bottom:4px}
 .land .sheet.clear .chips{padding:4px 0}
 .land .sheet.clear .acts{padding-top:8px}
