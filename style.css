@@ -5,6 +5,7 @@
 [hidden]{display:none!important}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#000}
 body{font:400 15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text)}
+html{-webkit-tap-highlight-color:transparent}
 #phone{position:fixed;inset:0;height:100dvh;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;background:none;border:0;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:focus-visible,input:focus-visible,textarea:focus-visible,#bar:focus-visible{outline:2px solid var(--act);outline-offset:2px}
