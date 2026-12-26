@@ -8,7 +8,8 @@ import {
   standardVersatz, poseWinkel, dateiname, datumText, sekundenText,
 } from './logik.js';
 import { einheit, pose } from './zeichnen.js';
-import { setzeAnbieter, zeichneLeiste, geste, flaeche, zieht } from './leiste.js';
+import { setzeAnbieter, zeichneLeiste, geste, flaeche, zieht, ruhig, zeichneFilm } from './leiste.js';
+import * as Film from './film.js';
 import { chips, karte, schlagText } from './listen.js';
 import { playKnopf } from './video-ansicht.js';
 import * as Pose from './pose.js';
@@ -33,6 +34,7 @@ const zeiger = new Map();
 const schluessel = () => Z.video.schlag || '';
 const zoomNeu = () => ({ s: 1, x: 0, y: 0 });
 const da = () => seiten.filter(s => s?.bereit);
+const filmSeite = () => (seiten[1]?.bereit ? 1 : 0);
 const merke = () => {
   const sp = Z.spieler;
   (sp.vergleiche ??= {})[schluessel()] = E;
@@ -61,6 +63,13 @@ export async function betreten() {
       const s = seiten[n], b = s?.inhalt.reihe[2];
       return b != null && b < s.video.zeiten.length ? [bildBeiZeit(achse, s.video.zeiten[b] - versatz[n], 0.002)] : [];
     }).slice(0, 1),
+    // Der Film zeigt „Nachher“, ohne zweites Video „Vorher“. Außerhalb des Videos bleibt er leer.
+    filmBild: n => {
+      const s = seiten[filmSeite()];
+      if (!s) return null;
+      const z = s.video.zeiten, t = achse[n] + versatz[filmSeite()];
+      return t < z[0] - 0.002 || t > z[z.length - 1] + bildDauer(z, z.length - 1) ? null : bildBeiZeit(z, t, 0.002);
+    },
     text: n => sekundenText(achse[n] - achse[0]),
   });
   hinweis('Vergleich wird geladen …');
@@ -89,7 +98,14 @@ export async function betreten() {
   i = bildBeiZeit(achse, 0, 0.002);
   zeichne();
   await suche();
+  if (nr !== lauf) return;
+  filmStarten();
   poseSpaeter();
+}
+
+function filmStarten() {
+  const s = seiten[filmSeite()];
+  if (s?.bereit) Film.waehle(s.video, s.url, () => !spielt && !suchLauf && $('#sheet').hidden && ruhig(), zeichneFilm);
 }
 
 async function ladeSeite(n, id, nr) {
@@ -120,6 +136,8 @@ function entlade(n) {
 }
 
 export function verlassen() {
+  Film.waehle(null);
+  setzeAnbieter(null);
   pause();
   lauf++;
   clearTimeout(poseUhr);
@@ -512,6 +530,7 @@ async function waehle(n, spieler = null, tag = null) {
         merke();
         const nr = ++lauf;
         hinweis('Video wird geladen …');
+        Film.waehle(null);
         try {
           await ladeSeite(n, v.id, nr);
           // Die andere Seite wurde eventuell beim Laden unterbrochen
@@ -526,6 +545,7 @@ async function waehle(n, spieler = null, tag = null) {
         neueAchse();
         i = bildBeiZeit(achse, 0, 0.002);
         zeichne();
+        filmStarten();
         suche().then(poseSpaeter);
       }, urls));
     }

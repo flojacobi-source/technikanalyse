@@ -94,11 +94,54 @@ function entferne(s, id) {
   s('inhalt').delete(id);
 }
 
-export const loescheVideo = id => tx(['videos', 'dateien', 'inhalt'], 'readwrite', s => entferne(s, id));
+export const loescheVideo = async id => {
+  await tx(['videos', 'dateien', 'inhalt'], 'readwrite', s => entferne(s, id));
+  filmeAufraeumen();
+};
 
-export const loescheSpieler = id => tx(['spieler', 'videos', 'dateien', 'inhalt'], 'readwrite', s => {
-  s('videos').index('spieler').getAllKeys(id).onsuccess = e => {
-    for (const v of e.target.result) entferne(s, v);
-  };
-  s('spieler').delete(id);
-});
+export const loescheSpieler = async id => {
+  await tx(['spieler', 'videos', 'dateien', 'inhalt'], 'readwrite', s => {
+    s('videos').index('spieler').getAllKeys(id).onsuccess = e => {
+      for (const v of e.target.result) entferne(s, v);
+    };
+    s('spieler').delete(id);
+  });
+  filmeAufraeumen();
+};
+
+// --- Vorschaubilder des Filmstreifens: eigene Datenbank, jederzeit neu erzeugbar ---
+let filmVersprechen;
+
+async function filmTx(modus, fn) {
+  filmVersprechen ??= new Promise((ok, fehler) => {
+    const r = indexedDB.open('technikanalyse-film', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('film');
+    r.onsuccess = () => {
+      r.result.onversionchange = () => { r.result.close(); filmVersprechen = null; };
+      ok(r.result);
+    };
+    r.onerror = () => { filmVersprechen = null; fehler(r.error); };
+  });
+  const d = await filmVersprechen;
+  return new Promise((ok, fehler) => {
+    const t = d.transaction('film', modus);
+    const r = fn(t.objectStore('film'));
+    t.oncomplete = () => ok(r.result);
+    t.onabort = () => fehler(t.error);
+  });
+}
+
+export const holeFilm = id => filmTx('readonly', s => s.get(id));
+// Nur merken, solange das Video noch existiert
+export const sichereFilm = async (id, blob) => {
+  if (await holeVideo(id)) await filmTx('readwrite', s => s.put(blob, id));
+};
+
+async function filmeAufraeumen() {
+  try {
+    const da = new Set((await alleVideos()).map(v => v.id));
+    for (const id of await filmTx('readonly', s => s.getAllKeys())) {
+      if (!da.has(id)) await filmTx('readwrite', s => s.delete(id));
+    }
+  } catch {}
+}

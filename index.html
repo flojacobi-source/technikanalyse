@@ -27,7 +27,7 @@
   <div class="ov g box" id="adjBox" hidden><div><button class="mini" data-mv="0">Vorher</button><button class="mini" data-mv="2">Beide</button><button class="mini" data-mv="1">Nachher</button></div><div><button class="mini" data-off="-1">‹ früher</button><button class="mini" data-off="1">später ›</button><button class="mini" id="mir">Spiegeln</button></div><div><button class="mini" id="lage">Größe und Lage zurücksetzen</button></div></div>
   <div id="hint" hidden></div>
 </div>
-<div id="tl" hidden><button class="ov g" id="speed" aria-label="Wiedergabetempo"></button><button class="st" data-step="-1" aria-label="Ein Bild zurück" data-i="M15 5l-7 7 7 7"></button><div id="bar" role="slider" tabindex="0" aria-label="Stelle im Video"></div><button class="st" data-step="1" aria-label="Ein Bild vor" data-i="M9 5l7 7-7 7"></button><button id="play" aria-label="Abspielen"></button></div>
+<div id="tl" hidden><button class="ov g" id="speed" aria-label="Wiedergabetempo"></button><div id="steuer"><div id="bar" role="slider" tabindex="0" aria-label="Stelle im Video"></div><div id="filmzeile"><button class="st" data-step="-1" aria-label="Ein Bild zurück" data-i="M15 5l-7 7 7 7"></button><canvas id="film" aria-hidden="true"></canvas><button class="st" data-step="1" aria-label="Ein Bild vor" data-i="M9 5l7 7-7 7"></button></div></div><button id="play" aria-label="Abspielen"></button></div>
 <div class="page" id="v-reihe" hidden><div id="cropbar"><button class="s" id="crop" data-i="M6 2v16h16M2 6h16v16"><span>Ausschnitt</span></button><input type="range" id="cz" min="100" max="600" value="100" aria-label="Ausschnitt vergrößern"><button class="s" id="creset">Zurücksetzen</button></div><div class="scroll grid five" id="slots"></div><div class="acts"><button class="cta r" id="saverow">Als Bildreihe speichern</button><button class="cta" id="saveeach">Einzeln speichern</button></div></div>
 <div class="page" id="v-ordner" hidden><div class="scroll" id="folders"></div><div class="acts" id="facts"></div></div>
 <nav hidden><button data-view="video" data-i="M3 5h18v14H3zM10 9l5 3-5 3z">Video</button><button data-view="reihe" data-i="M3 5h18v14H3zM9 5v14M15 5v14">Bildreihe</button><button data-view="vergleich" data-i="M3 3h12v12H3zM9 9h12v12H9z">Vergleich</button></nav>
@@ -36,6 +36,6 @@
 </div>
 <input type="file" id="files" accept="video/*" multiple hidden>
 <input type="file" id="sicherungsdatei" hidden>
-<div id="quellen" aria-hidden="true"><video id="q0" muted playsinline></video><video id="qa" muted playsinline></video><video id="qb" muted playsinline></video><video id="qr" muted playsinline></video><video id="qi" muted playsinline></video><video id="qx" muted playsinline></video></div>
+<div id="quellen" aria-hidden="true"><video id="q0" muted playsinline></video><video id="qa" muted playsinline></video><video id="qb" muted playsinline></video><video id="qr" muted playsinline></video><video id="qi" muted playsinline></video><video id="qx" muted playsinline></video><video id="qf" muted playsinline></video></div>
 </body>
 </html>

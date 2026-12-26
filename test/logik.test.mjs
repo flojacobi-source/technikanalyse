@@ -130,53 +130,39 @@ test('Exportgröße: gerade und höchstens 1920', () => {
   assert.deepEqual(L.exportGroesse(321, 241), { breite: 322, hoehe: 242 });
 });
 
-// Zieht den Griff mit gleichmäßigem Tempo (px je ms) in Schritten von 16 ms
-const griff = (pos, x) => ({ start: pos, sx: x, x, t: 0, v: 0, pos, anker: x });
-const ziehe = (z, bis, tempo, letztes = 900) => {
-  while (z.x !== bis) {
-    const d = Math.min(Math.abs(bis - z.x), tempo * 16) * Math.sign(bis - z.x);
-    L.griffZiehen(z, z.x + d, z.t + 16, 300, letztes);
+test('Zeitleiste: Bild unter dem Finger, Anfang und Ende immer erreichbar', () => {
+  assert.equal(L.leisteBild(170, 20, 300, 900), 450);
+  assert.equal(L.leisteBild(20, 20, 300, 900), 0);
+  assert.equal(L.leisteBild(5, 20, 300, 900), 0);
+  assert.equal(L.leisteBild(400, 20, 300, 900), 900);
+});
+
+test('Film schieben: 8 px je Bild, nach links vorwärts, begrenzt', () => {
+  assert.equal(L.filmSchieben(10, -16, 100), 12);
+  assert.equal(L.filmSchieben(10, 16, 100), 8);
+  assert.equal(L.filmSchieben(1, 80, 100), 0);
+  assert.equal(L.filmSchieben(99, -80, 100), 100);
+});
+
+test('Film läuft aus, bleibt stehen und hält an den Enden', () => {
+  let s = { pos: 100, v: -1 }, letzte = 100, n = 0;
+  while (s) {
+    assert.ok(s.pos >= letzte);
+    letzte = s.pos;
+    s = L.filmAuslauf(s.pos, s.v, 16, 900);
+    assert.ok(++n < 200);
   }
-  return z.pos;
-};
-
-test('Griff langsam ziehen: 8 px je Bild, vor und zurück', () => {
-  const z = griff(450, 150);
-  fast(ziehe(z, 190, 0.08), 455);
-  fast(ziehe(z, 110, 0.08), 445);
+  assert.ok(letzte > 140 && letzte < 160);
+  assert.equal(L.filmAuslauf(1, 2, 16, 900), null);
+  assert.equal(L.filmAuslauf(899, -2, 16, 900), null);
 });
 
-test('Griff schnell und weit ziehen: das Video kommt unter den Finger', () => {
-  const z = griff(0, 0);
-  fast(ziehe(z, 150, 1), 450);
-  fast(ziehe(z, 300, 1), 900);
-  fast(ziehe(z, 60, 1), 180);
-});
-
-test('Griff kurz und zackig bewegt bleibt fein', () => {
-  const z = griff(450, 150);
-  ziehe(z, 160, 0.6);
-  fast(z.pos, 451.25);
-});
-
-test('Griff: nach langsamem Ziehen nie gegen die Fingerrichtung springen', () => {
-  const z = griff(100, 30);
-  ziehe(z, 250, 0.08);
-  const vorher = z.pos;
-  let letzte = vorher;
-  for (let x = 240; x >= 150; x -= 15) {
-    const p = L.griffZiehen(z, x, z.t + 16, 300, 900);
-    assert.ok(p <= letzte);
-    letzte = p;
-  }
-  assert.ok(letzte < vorher - 50);
-});
-
-test('Wischen: langsam 8 px je Bild, schnell große Schritte, begrenzt', () => {
-  fast(L.wischen(10, 16, 0.05, 300, 900), 12);
-  assert.ok(L.wischen(10, 30, 2, 300, 900) > 200);
-  assert.equal(L.wischen(10, -999, 2, 300, 900), 0);
-  assert.equal(L.wischen(5, 999, 2, 300, 20), 20);
+test('Film: Kästchen nach Format, höchstens 240 Vorschaubilder', () => {
+  assert.deepEqual(L.filmMasse(300, 1920, 1080, 44), { felder: 10, breite: 80, schritt: 10, anzahl: 30 });
+  assert.equal(L.filmMasse(300, 1080, 1920, 44).felder, 5);
+  const lang = L.filmMasse(20000, 1920, 1080, 44);
+  assert.ok(lang.anzahl <= 240 && lang.schritt * lang.anzahl >= 20000);
+  assert.equal(L.filmMasse(1, 1920, 1080, 44).anzahl, 1);
 });
 
 test('Vergleich: Balltreffpunkte fallen zusammen, auch bei 30 und 60 Bildern', () => {

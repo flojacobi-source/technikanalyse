@@ -7,7 +7,8 @@ import {
   halt, haltestellen, ausschnitt, reiheEinfuegen, dateiname, HALT, datumText, sekundenText, PHASEN,
 } from './logik.js';
 import { FARBEN, FARBNAMEN, WERKZEUGE, einheit, ZAHL_MIN, form, inhaltZeichnen, pose } from './zeichnen.js';
-import { setzeAnbieter, zeichneLeiste, geste, flaeche, zieht } from './leiste.js';
+import { setzeAnbieter, zeichneLeiste, geste, flaeche, zieht, ruhig, zeichneFilm } from './leiste.js';
+import * as Film from './film.js';
 import * as Pose from './pose.js';
 
 const q = $('#q0');
@@ -45,6 +46,7 @@ export async function betreten(startBild) {
     halt: pause,
     bereiche,
     marken: () => Z.inhalt.reihe.filter(b => b != null && b <= N()),
+    filmBild: n => n,
     text: n => `Bild ${n + 1} von ${N() + 1}, ${sekundenText(Z.video.zeiten[n])}`,
   });
   if (startBild != null) f = startBild;
@@ -71,10 +73,14 @@ export async function betreten(startBild) {
   f = Math.max(0, Math.min(N(), f));
   zeichne();
   await suche();
+  if (Z.video !== video || Z.sicht !== 'video') return;
+  Film.waehle(video, Z.url, () => !spielt && !suchLauf && !poseLaedt && $('#sheet').hidden && ruhig(), zeichneFilm);
   poseSpaeter();
 }
 
 export function verlassen() {
+  Film.waehle(null);
+  setzeAnbieter(null);
   pause();
   cur = null;
   ziehen = null;

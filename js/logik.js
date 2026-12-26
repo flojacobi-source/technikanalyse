@@ -147,12 +147,29 @@ export function exportGroesse(vw, vh, max = 1920) {
   return { breite: gerade(vw), hoehe: gerade(vh) };
 }
 
-// --- Leiste ---
-// Langsam: 8 px je Bild. Schnell: bis zum 2,5-Fachen der Leiste je Fingerbewegung.
-export function wischen(pos, dx, v, breite, letztes) {
-  const k = Math.min(1, Math.max(0, (v - 0.12) / 1.1));
-  const schnell = Math.max(1 / 8, 2.5 * letztes / breite);
-  return Math.max(0, Math.min(letztes, pos + dx * (1 / 8 + k * (schnell - 1 / 8))));
+// --- Steuerung ---
+export const FILM_PX = 8; // so breit ist ein Bild im Filmstreifen
+
+const begrenzt = (n, max) => Math.max(0, Math.min(max, n));
+
+// Zeitleiste: das Video ist immer genau unter dem Finger, auch über die Enden hinaus
+export const leisteBild = (x, links, breite, letztes) => Math.round(begrenzt((x - links) / breite, 1) * letztes);
+
+// Film schieben: nach links geht es vorwärts
+export const filmSchieben = (pos, dx, letztes) => begrenzt(pos - dx / FILM_PX, letztes);
+
+// Losgelassen läuft der Film aus. v in px je ms. Gibt null zurück, wenn er steht.
+export function filmAuslauf(pos, v, ms, letztes) {
+  const neu = filmSchieben(pos, v * ms, letztes);
+  const langsamer = v * Math.exp(-ms / 420);
+  return Math.abs(langsamer) < 0.03 || (neu <= 0 && v > 0) || (neu >= letztes && v < 0) ? null : { pos: neu, v: langsamer };
+}
+
+// Aufteilung des Films: "felder" Bilder je Kästchen; höchstens 240 Vorschaubilder, bei langen Videos gilt eines für mehrere Kästchen
+export function filmMasse(bilder, vw, vh, hoehe) {
+  const felder = Math.max(5, Math.min(10, Math.round(hoehe * vw / vh / FILM_PX)));
+  const schritt = Math.max(felder, Math.ceil(bilder / 240));
+  return { felder, breite: felder * FILM_PX, schritt, anzahl: Math.ceil(bilder / schritt) };
 }
 
 // --- Vergleich: gemeinsame Zeitachse in Sekunden. Videozeit = Achsenzeit + Versatz ---
@@ -180,25 +197,6 @@ export function vergleichsAchse(zeitenA, zeitenB, versatz) {
   for (let t = achse[0] - d; t > von - d / 2; t -= d) achse.unshift(t);
   for (let t = achse[achse.length - 1] + d; t < bis + d / 2; t += d) achse.push(t);
   return achse;
-}
-
-// Griff der Leiste ziehen. Langsam oder nur ein kleines Stück: 8 px je Bild. Schnell und weit: das Video springt unter den Finger.
-// z = { start, sx: Bild und Finger beim Anfassen, x, t, v, pos, anker: Finger bei der letzten langsamen Bewegung }
-export function griffZiehen(z, x, t, breite, letztes) {
-  const begrenzt = (n, max) => Math.max(0, Math.min(max, n));
-  const dx = x - z.x;
-  z.v = z.v * 0.6 + Math.abs(dx) / Math.max(4, t - z.t) * 0.4;
-  z.x = x;
-  z.t = t;
-  const tempo = begrenzt((z.v - 0.2) / 0.4, 1);
-  if (!tempo) z.anker = x;
-  const k = tempo * begrenzt((Math.abs(x - z.anker) - 12) / 24, 1);
-  const fein = z.pos + dx / 8;
-  // Nach langem langsamem Ziehen kann der Finger dem Bild weit voraus sein: nie gegen die Fingerrichtung springen
-  const ziel = z.start + (x - z.sx) / breite * letztes;
-  const schnell = (ziel - z.pos) * dx >= 0 ? ziel : z.pos + dx / breite * letztes;
-  z.pos = begrenzt(fein + k * (schnell - fein), letztes);
-  return z.pos;
 }
 
 export const vergleichsBild = (zeiten, t, versatz) => bildBeiZeit(zeiten, t + versatz, 0.002);

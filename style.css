@@ -47,16 +47,19 @@ canvas{display:block}
 .stage.draw .ov,.stage.draw #play{opacity:.12;pointer-events:none}
 #hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:80%;text-align:center;color:var(--soft);font-size:15px;line-height:1.4;pointer-events:none;z-index:1;background:#000b;padding:10px 14px;border-radius:var(--r)}
 
-#tl{display:flex;align-items:center;gap:4px;padding:6px calc(8px + var(--sr)) 2px calc(8px + var(--sl));flex:none;z-index:2}
+#tl{display:flex;align-items:center;gap:4px;padding:2px calc(8px + var(--sr)) 8px calc(8px + var(--sl));flex:none;z-index:2}
 #tl .st{width:42px;height:44px;display:grid;place-items:center;flex:none;border-radius:var(--r);user-select:none;-webkit-touch-callout:none}
 #tl .st:active{color:var(--acc)}
-#bar{flex:1;margin:0 11px;height:52px;position:relative;touch-action:none;cursor:pointer;border-radius:14px}
-.track{position:absolute;inset:15px 0 9px;background:var(--bar);border-radius:14px;overflow:hidden}
-.fill{position:absolute;inset:0 auto 0 0;background:#a9c3ea;opacity:.6}
-.span{position:absolute;bottom:0;height:3px;background:#e9d38a;opacity:.8}
-.head{position:absolute;top:29px;width:28px;height:28px;margin:-14px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0008}
-.head.fest{transform:scale(1.2)}
-.mark{position:absolute;top:10px;width:1.6px;height:10px;margin-left:-.8px;background:#fff;pointer-events:none}
+#steuer{flex:1;min-width:0}
+#filmzeile{display:flex;align-items:center;gap:2px}
+#film{flex:1;min-width:0;width:0;height:62px;touch-action:none;cursor:grab;border-radius:10px;background:var(--panel)}
+#bar{margin:0 16px;height:44px;position:relative;touch-action:none;cursor:pointer;border-radius:10px}
+.track{position:absolute;left:0;right:0;top:19px;height:6px;background:var(--bar);border-radius:3px;overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;background:var(--act)}
+.span{position:absolute;top:28px;height:3px;border-radius:2px;background:#e9d38a;opacity:.8;pointer-events:none}
+.mark{position:absolute;top:7px;width:2px;height:9px;margin-left:-1px;background:#fff;pointer-events:none}
+.head{position:absolute;top:8px;width:10px;height:28px;margin-left:-5px;border-radius:5px;background:#fff;box-shadow:0 0 0 2px #000}
+#bar.an .head{background:var(--act)}
 
 #cmpTop{left:10px;right:10px;top:10px;gap:8px}
 .pick{flex:1;min-width:0;padding:7px 12px;text-align:left;line-height:1.3;overflow:hidden;white-space:nowrap;font-size:14px}
@@ -154,13 +157,15 @@ progress{width:100%;height:10px;accent-color:var(--acc)}
 .land nav button{flex:none;height:46px;font-size:11px;color:#fff;filter:var(--sh)}
 .land nav button.on{color:var(--act)}
 .land nav.seite{color:var(--text)}
-.land #tl{position:absolute;left:0;right:0;bottom:0;padding:4px calc(10px + var(--sr)) calc(5px + var(--sb)) calc(10px + var(--sl));background:linear-gradient(transparent,var(--shade) 45%)}
+.land #tl{position:absolute;left:0;right:0;bottom:0;padding:4px calc(10px + var(--sr)) calc(5px + var(--sb)) calc(10px + var(--sl));background:linear-gradient(transparent,var(--shade) 35%)}
+.land #bar{height:36px}.land .track{top:15px}.land .span{top:24px}.land .mark{top:4px}.land .head{top:5px;height:26px}
+.land #film{height:52px}
 .land #tl #play{width:48px;height:48px;margin-left:4px}
 .land #cmpTop{top:56px;left:calc(10px + var(--sl));right:auto;width:160px;flex-direction:column}.land .pick{flex:none}
 .land #cmpTools{top:6px;bottom:auto;left:auto;right:calc(92px + var(--sr))}
-.land #cmpRight{top:auto;bottom:calc(62px + var(--sb));right:calc(82px + var(--sr))}
+.land #cmpRight{top:auto;bottom:calc(100px + var(--sb));right:calc(82px + var(--sr))}
 .land #adjBox{top:52px;bottom:auto;left:auto;right:calc(92px + var(--sr))}
-.land #mix{bottom:calc(58px + var(--sb));width:150px;left:calc(14px + var(--sl))}
+.land #mix{bottom:calc(98px + var(--sb));width:150px;left:calc(14px + var(--sl))}
 .land .page{padding:calc(50px + var(--st)) calc(72px + var(--sr)) 0 0}
 .land #cropbar{position:absolute;top:calc(1px + var(--st));right:calc(92px + var(--sr));z-index:4}
 .land #cz{width:110px;flex:none}
