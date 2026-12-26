@@ -152,7 +152,7 @@ progress{width:100%;height:10px;accent-color:var(--acc)}
 .land header #save{order:4;margin-left:auto}
 /* Im Video: Name weg, Öffnen und Speichern als Symbole neben den Randspalten */
 .land.imvideo #titel{display:none}
-.land.imvideo .hb{position:absolute;top:calc(8px + var(--st));min-width:0;width:44px;height:44px;padding:0;display:grid;place-items:center;background:#24262bd9}
+.land.imvideo .hb{position:absolute;top:calc(8px + var(--st));min-width:0;width:44px;height:44px;padding:0;display:grid;place-items:center;background:none;filter:var(--sh)}
 .land.imvideo .hb svg{display:block}.land.imvideo .hb span{display:none}
 .land.imvideo #open{left:calc(var(--rand) + 8px)}.land.imvideo #save{right:calc(var(--rechts) + 8px)}
 /* Alle Werkzeuge untereinander am linken Rand */
