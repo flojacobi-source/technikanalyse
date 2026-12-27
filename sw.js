@@ -1,5 +1,5 @@
 // Bei jeder Änderung an der App die Version erhöhen.
-const VERSION = '11';
+const VERSION = '12';
 const APP = 'technikanalyse-app-' + VERSION;
 const POSE = 'technikanalyse-pose-1.5.0'; // bleibt über Updates hinweg erhalten
 

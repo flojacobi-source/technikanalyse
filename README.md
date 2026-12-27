@@ -13,7 +13,7 @@ Wer die App löscht oder in Chrome die Websitedaten löscht, löscht auch die da
 „Sichern“ in der Spielerliste schreibt gewählte Spieler samt Videos, Strichen und Kommentaren in eine Datei
 (`.technik`, unverschlüsselt). Beim Einlesen kommt nur Fehlendes dazu, Vorhandenes bleibt unverändert.
 
-„Aufnehmen“ öffnet die Kamera des Handys. Ohne Spieler liegt die Aufnahme unter „Nicht zugeordnet“ (fester Spieler mit
+Das Kamerasymbol öffnet die Kamera des Handys. Ohne Spieler liegt die Aufnahme unter „Nicht zugeordnet“ (fester Spieler mit
 der ID `eingang`). Über Galerie, „Teilen“, „Technikanalyse“ kommen fertige Videos auf demselben Weg in die App
 (`share_target` im Manifest, angenommen vom Service Worker).
 

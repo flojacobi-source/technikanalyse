@@ -65,11 +65,13 @@ function aktion(text, tun, klasse = 'cta') {
 
 // Öffnet die Kamera des Handys; das Ergebnis kommt über #kamera
 function aufnehmen(spieler, schlag = '') {
-  const b = aktion('Aufnehmen', () => {
+  const b = aktion('', () => {
     Z.importZiel = { spieler, schlag, oeffnen: true };
     kameraOffen = true;
     $('#kamera').click();
-  }, 'cta r');
+  }, 'cta r kamera');
+  b.append(svg('M3 6h12v12H3zM15 10.5l6-3.5v10l-6-3.5'));
+  b.setAttribute('aria-label', 'Video aufnehmen');
   b.disabled = importLaeuft;
 }
 
@@ -86,7 +88,7 @@ export async function zeigeListe() {
   $('#facts').replaceChildren();
   const zeigen = spieler.filter(s => s.id !== DB.EINGANG || videos.some(v => v.spieler === s.id));
   if (!zeigen.length) {
-    l.append(el('div', 'note', 'Noch keine Spieler. Lege einen Spieler an und füge Videos aus Deiner Galerie hinzu, oder nimm gleich etwas auf und ordne es später zu.'));
+    l.append(el('div', 'note', 'Noch keine Spieler. Lege einen Spieler an und füge Videos aus Deiner Galerie hinzu, oder tippe auf die Kamera, nimm etwas auf und ordne es später zu.'));
   }
   for (const s of zeigen) {
     const meine = videos.filter(v => v.spieler === s.id);
@@ -153,7 +155,7 @@ export async function zeigeSpieler() {
   if (tag && !videos.some(v => v.schlag === tag)) tag = '';
   if (videos.length) chips(l, videos, tag, t => { filter.set(sp.id, t); zeigeSpieler(); });
 
-  if (!videos.length) l.append(el('div', 'note', 'Noch keine Videos. Nimm unten eines auf oder füge welche aus Deiner Galerie hinzu.'));
+  if (!videos.length) l.append(el('div', 'note', 'Noch keine Videos. Nimm mit der Kamera eines auf oder füge welche aus Deiner Galerie hinzu.'));
   const g = el('div', 'grid vids');
   l.append(g);
   for (const v of videos.filter(v => !tag || v.schlag === tag)) {
