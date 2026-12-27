@@ -50,17 +50,6 @@ test('Winkel', () => {
   assert.equal(L.winkel([1, 0], [0, 0], [1, 1]), 45);
 });
 
-test('Posewinkel rechnet in echten Pixelverhältnissen', () => {
-  // Video 2:1 quer: normiert sähe es wie 45° aus, in Pixeln sind es ~26,6°
-  const marken = Array.from({ length: 33 }, () => ({ x: 0, y: 0, visibility: 0 }));
-  marken[11] = { x: 0.6, y: 0.5, visibility: 1 };
-  marken[13] = { x: 0.5, y: 0.5, visibility: 1 };
-  marken[15] = { x: 0.6, y: 0.6, visibility: 1 };
-  const w = L.poseWinkel(marken, 0.5);
-  assert.equal(w.ellbogenLinks, 27);
-  assert.equal(w.ellbogenRechts, null);
-});
-
 test('Bild zur Zeit und Sprungziel, variable Bildrate', () => {
   const z = [0, 0.1, 0.15, 0.4];
   assert.equal(L.bildBeiZeit(z, 0), 0);
@@ -137,9 +126,9 @@ test('Zeitleiste: Bild unter dem Finger, Anfang und Ende immer erreichbar', () =
   assert.equal(L.leisteBild(400, 20, 300, 900), 900);
 });
 
-test('Film: gleiches Tempo bei 30 und 60 Bildern je Sekunde, ein Vorschaubild je 0,75 s', () => {
+test('Film: gleiches Tempo bei 30 und 60 Bildern je Sekunde, ein Vorschaubild je Sekunde', () => {
   fast(L.filmPx(300, 10) * 300 / 10, L.filmPx(600, 10) * 600 / 10);
-  fast(L.filmPx(600, 10) * 60 * 0.75, 50);
+  fast(L.filmPx(600, 10) * 60, 50);
 });
 
 test('Film schieben: langsam 8 px je Bild, schnell am Finger, nach links vorwärts, begrenzt', () => {
@@ -153,7 +142,7 @@ test('Film schieben: langsam 8 px je Bild, schnell am Finger, nach links vorwär
 });
 
 test('Film: höchstens 240 Vorschaubilder', () => {
-  assert.deepEqual(L.filmMasse(300, 10), { schritt: 22.5, anzahl: 14 });
+  assert.deepEqual(L.filmMasse(300, 10), { schritt: 30, anzahl: 10 });
   const lang = L.filmMasse(60000, 1000);
   assert.equal(lang.anzahl, 240);
   assert.equal(L.filmMasse(1, 0).anzahl, 1);

@@ -6,9 +6,8 @@ import {
   einpassen, ansicht, zumBild, zoomen, begrenzen, sprungZeit, ausschnittRechteck, reiheLayout,
   dateiname, datumText, PHASEN,
 } from './logik.js';
-import { einheit, inhaltZeichnen, pose } from './zeichnen.js';
+import { einheit, inhaltZeichnen } from './zeichnen.js';
 import { geste, flaeche } from './leiste.js';
-import * as Pose from './pose.js';
 
 const q = $('#qr');
 const bilder = new Map(); // Bildnummer -> ImageBitmap
@@ -29,7 +28,6 @@ export async function betreten() {
   try {
     await ladeBilder();
     zeichne();
-    await ladePose();
   } catch {
     toast('Die Bilder konnten nicht geladen werden.');
   }
@@ -68,29 +66,11 @@ function ladeBilder() {
   return ladeLauf;
 }
 
-async function ladePose() {
-  if (!Z.poseAn || !Z.video) return;
-  try {
-    for (const { bild } of belegt()) {
-      const bm = bilder.get(bild);
-      if (!bm) continue;
-      await Pose.erkenne(Z.video.id, bild, bm);
-      zeichne();
-    }
-  } catch {
-    toast(Pose.ladeFehler());
-  }
-}
-
-// Ein Bild mit Ausschnitt, Pose, Strichen und Kommentaren zeichnen
+// Ein Bild mit Ausschnitt, Strichen und Kommentaren zeichnen
 function male(g, bild, v, k, kStrich) {
   const bm = bilder.get(bild);
   if (!bm) return;
   g.drawImage(bm, v.X, v.Y, v.S, v.S * a());
-  if (Z.poseAn) {
-    const marken = Pose.gemerkt(Z.video.id, bild);
-    if (marken) pose(g, marken, v, kStrich, a());
-  }
   inhaltZeichnen(g, Z.inhalt, bild, v, k, ausschnittRechteck(Z.inhalt.ausschnitt, a()), 1, kStrich);
 }
 
@@ -189,7 +169,6 @@ function zelle(g, bild, x, y, w, h) {
 
 async function vorbereiten() {
   await ladeBilder();
-  await ladePose();
   return belegt().filter(x => bilder.has(x.bild));
 }
 

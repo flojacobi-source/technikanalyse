@@ -1,4 +1,4 @@
-import { winkel, zumSchirm, poseZuBild } from './logik.js';
+import { winkel, zumSchirm } from './logik.js';
 
 export const FARBEN = ['#ffe14d', '#ff4d5e', '#5fd0ff', '#ffffff'];
 export const FARBNAMEN = ['Gelb', 'Rot', 'Blau', 'Weiß'];
@@ -13,7 +13,7 @@ export const WERKZEUGE = {
 
 // Größe einer Zeicheneinheit in Zielpixeln (kurze Videoseite = 360 Einheiten),
 // mit Mindestgröße, damit Striche auf dem Schirm sichtbar bleiben.
-// Striche und Pose wachsen beim Zoomen nicht mit: dafür v mit der ungezoomten Breite S übergeben.
+// Striche wachsen beim Zoomen nicht mit: dafür v mit der ungezoomten Breite S übergeben.
 // Winkelzahlen auf dem Handy nie kleiner als 11 px
 export const ZAHL_MIN = 11 / 9;
 export const einheit = (v, a, min = 0.7) => Math.max(min, v.S * Math.min(1, a) / 360);
@@ -31,9 +31,9 @@ function strecke(g, a, b) {
   g.stroke();
 }
 
-function zahl(g, text, p, farbe, k, links = false) {
-  const x = p[0] + (links ? -8 : 8) * k, y = p[1] + 3 * k;
-  g.textAlign = links ? 'right' : 'left';
+function zahl(g, text, p, farbe, k) {
+  const x = p[0] + 8 * k, y = p[1] + 3 * k;
+  g.textAlign = 'left';
   g.font = `600 ${9 * k}px system-ui,sans-serif`;
   g.lineJoin = 'round';
   g.lineWidth = 2 * k;
@@ -132,43 +132,4 @@ export function inhaltZeichnen(g, inhalt, bild, v, k, rahmen, alpha = 1, kStrich
   const lagen = (inhalt.texte[bild] || []).map(o => kommentar(g, o, v, k, rahmen));
   g.globalAlpha = 1;
   return lagen;
-}
-
-const KNOCHEN = [
-  [11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24],
-  [23, 25], [25, 27], [24, 26], [26, 28], [27, 29], [29, 31], [27, 31], [28, 30], [30, 32], [28, 32],
-];
-const GELENKE = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
-const WINKEL = [[11, 13, 15], [12, 14, 16], [23, 25, 27], [24, 26, 28]];
-
-export function pose(g, marken, v, k, a, { farbe = '#fff', zahlen = true, kZahl = k } = {}) {
-  textStart(g);
-  const m = poseZuBild(marken, a);
-  const da = i => m[i] && m[i].v >= 0.5;
-  const s = i => zumSchirm(v, m[i].p);
-  g.lineCap = g.lineJoin = 'round';
-  for (const [c, breite] of [['#0c0d11', 3.6], [farbe, 1.8]]) {
-    g.strokeStyle = c;
-    g.lineWidth = breite * k;
-    for (const [x, y] of KNOCHEN) if (da(x) && da(y)) strecke(g, s(x), s(y));
-  }
-  for (const i of GELENKE) {
-    if (!da(i)) continue;
-    const p = s(i);
-    g.beginPath();
-    g.arc(p[0], p[1], 4.5 * k, 0, 7);
-    g.fillStyle = farbe;
-    g.fill();
-    g.lineWidth = k;
-    g.strokeStyle = '#0c0d11';
-    g.stroke();
-  }
-  if (!zahlen) return;
-  // Zahlen nach außen setzen, damit sie den Körper nicht verdecken und nicht zusammenstoßen
-  WINKEL.forEach(([x, y, z], i) => {
-    if (!da(x) || !da(y) || !da(z)) return;
-    const anderes = WINKEL[i ^ 1][1];
-    const mitte = da(anderes) ? m[anderes].p[0] : m[x].p[0];
-    zahl(g, winkel(m[x].p, m[y].p, m[z].p) + '°', s(y), farbe, kZahl, m[y].p[0] < mitte);
-  });
 }

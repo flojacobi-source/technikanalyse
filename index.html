@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: https://cdn.jsdelivr.net https://storage.googleapis.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="referrer" content="no-referrer">
@@ -19,11 +19,11 @@
 <div class="stage" id="stage" hidden><canvas id="c" aria-label="Videobild"></canvas>
   <div class="ov rail" id="left"><button class="b g" id="tool"></button><button class="b g" id="undo" aria-label="Zurück: letzte Zeichnung entfernen" data-i="M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12h-4"><span>Zurück</span></button><button class="b g" id="clear" aria-label="Alles auf diesem Bild löschen" data-i="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15"><span>Löschen</span></button></div>
   <div class="ov g box" id="fly" hidden></div>
-  <div class="ov rail" id="right"><button class="b g" id="pose" aria-label="Pose" aria-pressed="false" data-i="M12 2a2 2 0 1 0 .01 0M12 7v7M5 10l7-2 7 2M8 22l4-8 4 8"><span>Pose</span></button><button class="b g" id="comment" aria-label="Text" data-i="M4 4h16v12H10l-5 5v-5H4z"><span>Text</span></button><button class="b g" id="keep" aria-label="Zur Bildreihe" data-i="M3 5h11M3 5v14h11M8.5 5v14M14 5v14M19 9v6M16 12h6"><span>Reihe</span></button><button class="b g" id="shot" aria-label="Foto" data-i="M3 7h4l2-3h6l2 3h4v13H3zM12 10a3.5 3.5 0 1 0 .01 0"><span>Foto</span></button></div>
+  <div class="ov rail" id="right"><button class="b g" id="comment" aria-label="Text" data-i="M4 4h16v12H10l-5 5v-5H4z"><span>Text</span></button><button class="b g" id="keep" aria-label="Zur Bildreihe" data-i="M3 5h11M3 5v14h11M8.5 5v14M14 5v14M19 9v6M16 12h6"><span>Reihe</span></button><button class="b g" id="shot" aria-label="Foto" data-i="M3 7h4l2-3h6l2 3h4v13H3zM12 10a3.5 3.5 0 1 0 .01 0"><span>Foto</span></button></div>
   <div class="ov" id="cmpTop"><button class="pick g box" id="p0"></button><button class="pick g box" id="p1"></button></div>
   <input class="ov" type="range" id="mix" min="0" max="100" value="50" aria-label="Vorher oder nachher stärker zeigen">
   <div class="ov" id="cmpTools"><button class="s g box" id="side"></button><button class="s g box" id="adj" data-i="M4 8h10M18 8h2M4 16h2M10 16h10M16 6v4M8 14v4">Anpassen</button></div>
-  <div class="ov rail" id="cmpRight"><button class="b g" id="cpose" aria-label="Pose" aria-pressed="false" data-i="M12 2a2 2 0 1 0 .01 0M12 7v7M5 10l7-2 7 2M8 22l4-8 4 8"><span>Pose</span></button><button class="b g" id="cshot" aria-label="Foto vom Vergleich" data-i="M3 7h4l2-3h6l2 3h4v13H3zM12 10a3.5 3.5 0 1 0 .01 0"><span>Foto</span></button></div>
+  <div class="ov rail" id="cmpRight"><button class="b g" id="cshot" aria-label="Foto vom Vergleich" data-i="M3 7h4l2-3h6l2 3h4v13H3zM12 10a3.5 3.5 0 1 0 .01 0"><span>Foto</span></button></div>
   <div class="ov g box" id="adjBox" hidden><div><button class="mini" data-mv="0">Vorher</button><button class="mini" data-mv="2">Beide</button><button class="mini" data-mv="1">Nachher</button></div><div><button class="mini" data-off="-1">‹ früher</button><button class="mini" data-off="1">später ›</button><button class="mini" id="mir">Spiegeln</button></div><div><button class="mini" id="lage">Größe und Lage zurücksetzen</button></div></div>
   <button class="ov g" id="speed" aria-label="Wiedergabetempo"></button><button id="play" aria-label="Abspielen"></button>
   <div id="hint" hidden></div>

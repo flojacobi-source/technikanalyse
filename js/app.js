@@ -243,7 +243,7 @@ c.onwheel = e => { e.preventDefault(); aktiv()?.rad?.(e); };
 c.oncontextmenu = e => e.preventDefault();
 $('#play').onclick = () => aktiv()?.umschalten?.();
 $('#speed').onclick = () => VideoAnsicht.tempoWechseln();
-starteLeiste(() => aktiv()?.poseSpaeter?.());
+starteLeiste();
 
 addEventListener('resize', () => aufbau());
 new ResizeObserver(() => aktiv()?.zeichne()).observe($('#stage'));

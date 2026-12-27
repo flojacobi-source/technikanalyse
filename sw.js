@@ -1,13 +1,12 @@
 // Bei jeder Änderung an der App die Version erhöhen.
-const VERSION = '12';
+const VERSION = '13';
 const APP = 'technikanalyse-app-' + VERSION;
-const POSE = 'technikanalyse-pose-1.5.0'; // bleibt über Updates hinweg erhalten
 
 const DATEIEN = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'js/app.js', 'js/zustand.js', 'js/ui.js', 'js/speicher.js', 'js/mp4zeiten.js', 'js/mp4schreiben.js',
   'js/logik.js', 'js/zeichnen.js', 'js/leiste.js', 'js/film.js', 'js/video.js', 'js/video-ansicht.js', 'js/reihe.js',
-  'js/vergleich.js', 'js/listen.js', 'js/export.js', 'js/pose.js', 'js/sicherung.js', 'js/sicherungsdatei.js',
+  'js/vergleich.js', 'js/listen.js', 'js/export.js', 'js/sicherung.js', 'js/sicherungsdatei.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
@@ -22,15 +21,11 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     for (const k of await caches.keys()) {
-      if (k.startsWith('technikanalyse-') && k !== APP && k !== POSE) await caches.delete(k);
+      if (k.startsWith('technikanalyse-') && k !== APP) await caches.delete(k);
     }
     await self.clients.claim();
   })());
 });
-
-const istPose = url =>
-  url.startsWith('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/') ||
-  url.startsWith('https://storage.googleapis.com/mediapipe-models/');
 
 // Erst Zwischenspeicher: startet auch bei schlechtem Netz in der Halle sofort und mischt nie zwei Versionen.
 // Updates kommen über VERSION und gelten ab dem nächsten Öffnen.
@@ -39,16 +34,6 @@ async function eigene(anfrage) {
   return await c.match(anfrage, { ignoreSearch: true })
     || (anfrage.mode === 'navigate' ? await c.match('index.html') : null)
     || fetch(anfrage);
-}
-
-// Pose-Dateien: einmal laden, dann dauerhaft behalten
-async function pose(url) {
-  const c = await caches.open(POSE);
-  const da = await c.match(url);
-  if (da) return da;
-  const antwort = await fetch(url, { mode: 'cors', credentials: 'omit' });
-  if (antwort.ok) await c.put(url, antwort.clone()).catch(() => {});
-  return antwort;
 }
 
 // Galerie -> Teilen -> Technikanalyse: Videos ablegen (gelesen in js/speicher.js), dann die App öffnen
@@ -83,6 +68,5 @@ self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method === 'POST' && r.url === self.registration.scope + 'teilen') return e.respondWith(geteilt(r));
   if (r.method !== 'GET') return;
-  if (istPose(r.url)) e.respondWith(pose(r.url));
-  else if (r.url.startsWith(self.registration.scope)) e.respondWith(eigene(r));
+  if (r.url.startsWith(self.registration.scope)) e.respondWith(eigene(r));
 });

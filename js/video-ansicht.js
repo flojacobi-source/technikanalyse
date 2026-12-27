@@ -1,4 +1,4 @@
-// Videoansicht: anzeigen, springen, abspielen, zeichnen, Kommentare, Pose, Foto.
+// Videoansicht: anzeigen, springen, abspielen, zeichnen, Kommentare, Foto.
 import { $, $$, el, svg, knopf, toast, blatt, schliesseBlatt, reihe, ergebnis, alsJpg } from './ui.js';
 import { Z, sichern } from './zustand.js';
 import { oeffne, schliesse, springe } from './video.js';
@@ -6,10 +6,9 @@ import {
   einpassen, ansicht, zumBild, zumSchirm, zoomen, begrenzen, bildBeiZeit, sprungZeit, beimAbspielen, angehalten,
   halt, haltestellen, ausschnitt, reiheEinfuegen, dateiname, HALT, datumText, sekundenText, PHASEN,
 } from './logik.js';
-import { FARBEN, FARBNAMEN, WERKZEUGE, einheit, ZAHL_MIN, form, inhaltZeichnen, pose } from './zeichnen.js';
-import { setzeAnbieter, zeichneLeiste, geste, flaeche, zieht, ruhig, zeichneFilm } from './leiste.js';
+import { FARBEN, FARBNAMEN, WERKZEUGE, einheit, ZAHL_MIN, form, inhaltZeichnen } from './zeichnen.js';
+import { setzeAnbieter, zeichneLeiste, geste, flaeche, ruhig, zeichneFilm } from './leiste.js';
 import * as Film from './film.js';
-import * as Pose from './pose.js';
 
 const q = $('#q0');
 const c = $('#c');
@@ -21,7 +20,7 @@ let gezeigt = -1;         // Bild im Puffer
 let spielt = false;
 let haltend = false;
 let lauf = 0;             // macht alte Wiedergabe-Schleifen ungültig
-let haltUhr, rafId, poseUhr;
+let haltUhr, rafId;
 let letzterHalt = -1;
 let suchLauf = null;
 let cur = null;           // begonnene Zeichnung
@@ -30,7 +29,6 @@ let kneif = null;         // Kommentar, dessen Größe zwei Finger ändern
 let malt = false, bewegt = false, gekniffen = false;
 let lagen = [];           // Kommentar-Lagen im aktuellen Bild
 let V = null, F = null;   // Ansicht und Einpassung
-let poseLaedt = false;
 const zeiger = new Map();
 
 const a = () => Z.video.vh / Z.video.vw;
@@ -75,8 +73,7 @@ export async function betreten(startBild) {
   zeichne();
   await suche();
   if (Z.video !== video || Z.sicht !== 'video') return;
-  Film.waehle(video, Z.url, () => !spielt && !suchLauf && !poseLaedt && $('#sheet').hidden && ruhig(), zeichneFilm);
-  poseSpaeter();
+  Film.waehle(video, Z.url, () => !spielt && !suchLauf && $('#sheet').hidden && ruhig(), zeichneFilm);
 }
 
 export function verlassen() {
@@ -87,7 +84,6 @@ export function verlassen() {
   ziehen = null;
   zeiger.clear();
   $('#stage').classList.remove('draw');
-  clearTimeout(poseUhr);
   hinweis('');
 }
 
@@ -135,9 +131,8 @@ export function gehe(n) {
   n = Math.max(0, Math.min(N(), n));
   if (n !== f) cur = null;
   f = n;
-  clearTimeout(poseUhr);
   zeichne();
-  suche().then(poseSpaeter);
+  suche();
 }
 
 // --- Abspielen ---
@@ -220,7 +215,7 @@ export function pause() {
   f = stand;
   gezeigt = -1;
   zeichne();
-  suche().then(poseSpaeter);
+  suche();
 }
 
 export function tempoWechseln() {
@@ -258,10 +253,6 @@ export function zeichne() {
     if (direkt || gezeigt >= 0 || spielt) g.drawImage(direkt ? q : puffer, V.X, V.Y, V.S, V.S * a());
     const bild = spielt ? f : gezeigt >= 0 ? gezeigt : f;
     const k = einheit(V, a()), kStrich = einheit({ S: F.s }, a()), kZahl = Math.max(kStrich, ZAHL_MIN);
-    if (Z.poseAn && !spielt && gezeigt === f) {
-      const marken = Pose.gemerkt(Z.video.id, f);
-      if (marken) pose(g, marken, V, kStrich, a(), { kZahl });
-    }
     const z = Z.video.zeiten, tempo = Z.inhalt.tempo;
     const keys = haltestellen(Z.inhalt, N() + 1);
     const sichtbar = !spielt ? angehalten(keys, z, bild, tempo)
@@ -283,10 +274,6 @@ export function zeichne() {
     return [s, el('span', '', name)];
   });
   tool.setAttribute('aria-label', `Werkzeug: ${name}, ${FARBNAMEN[Z.farbe]}`);
-  const p = $('#pose');
-  p.classList.toggle('on', Z.poseAn);
-  p.setAttribute('aria-pressed', Z.poseAn);
-  p.querySelector('span').textContent = poseLaedt ? 'Lädt …' : 'Pose';
   const tempoText = { 1: '1×', 0.5: '½×', 0.25: '¼×' }[Z.inhalt?.tempo] || '1×';
   setze($('#speed'), tempoText, () => [svg('M4.5 18a9.5 9.5 0 1 1 15 0M12 14l4-5'), document.createTextNode(tempoText)]);
   $('#speed').setAttribute('aria-label', 'Wiedergabetempo ' + tempoText);
@@ -507,55 +494,13 @@ function notiz(o) {
   });
 }
 
-// --- Pose ---
-export function poseSpaeter() {
-  clearTimeout(poseUhr);
-  if (!Z.poseAn || Z.sicht !== 'video' || !geladen) return;
-  poseUhr = setTimeout(async () => {
-    if (spielt) return;
-    if (zieht() || gezeigt !== f) return poseSpaeter();
-    const id = Z.video.id, bild = f;
-    if (Pose.gemerkt(id, bild) !== undefined) return;
-    try {
-      poseLaedt = true;
-      zeichne();
-      await Pose.lade();
-      poseLaedt = false;
-      // Inzwischen weitergeblättert? Dann nicht für ein veraltetes Bild rechnen.
-      if (!Z.poseAn || Z.video?.id !== id || f !== bild || gezeigt !== bild || spielt) {
-        zeichne();
-        return poseSpaeter();
-      }
-      const marken = await Pose.erkenne(id, bild, puffer);
-      if (!marken) toast('Auf diesem Bild wurde niemand erkannt.');
-      zeichne();
-    } catch {
-      poseLaedt = false;
-      Z.poseAn = false;
-      zeichne();
-      toast(Pose.ladeFehler());
-    }
-  }, 150);
-}
-
 // --- Foto ---
 async function foto() {
   pause();
   cur = null;
   await suche();
   if (!V || gezeigt !== f) return;
-  const id = Z.video.id, bild = f, video = Z.video, inhalt = Z.inhalt;
-  let marken = null;
-  if (Z.poseAn) {
-    try {
-      toast('Pose wird berechnet …');
-      marken = await Pose.erkenne(id, bild, puffer);
-      $('#toast').hidden = true;
-    } catch {
-      toast(Pose.ladeFehler() + ' Das Foto ist ohne Pose.');
-    }
-  }
-  if (Z.video !== video || f !== bild) return;
+  const bild = f, video = Z.video, inhalt = Z.inhalt;
   const r = ausschnitt(V, c.clientWidth, c.clientHeight, video.vw, video.vh);
   const out = document.createElement('canvas');
   out.width = r.aw;
@@ -566,7 +511,6 @@ async function foto() {
   const v = { S: video.vw * r.f, X: -r.x * r.f, Y: -r.y * r.f };
   const k = einheit(v, a(), 0.7 * r.aw / 400);
   const kStrich = einheit({ S: v.S / inhalt.zoom.s }, a(), 0.7 * r.aw / 400);
-  if (marken) pose(g, marken, v, kStrich, a());
   inhaltZeichnen(g, inhalt, bild, v, k, { x: 0, y: 0, w: 1, h: a() }, 1, kStrich);
   try {
     const name = dateiname([Z.spieler.name, video.schlag, datumText(video.datum), 'Bild' + (bild + 1)]);
@@ -631,13 +575,6 @@ $('#clear').onclick = () => {
     sichern(inhalt);
     Z.zeichne();
   });
-};
-$('#pose').onclick = () => {
-  Z.poseAn = !Z.poseAn;
-  poseLaedt = false;
-  zeichne();
-  if (Z.poseAn && Pose.gemerkt(Z.video.id, f) === null) toast('Auf diesem Bild wurde niemand erkannt.');
-  poseSpaeter();
 };
 $('#comment').onclick = () => { cur = null; if (gezeigt >= 0) notiz(null); };
 $('#keep').onclick = () => {

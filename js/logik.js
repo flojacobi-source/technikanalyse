@@ -51,19 +51,6 @@ export function winkel(a, b, c) {
   return Math.round(d > 180 ? 360 - d : d);
 }
 
-// MediaPipe liefert x je Breite und y je Höhe -> auf die Videobreite normieren
-export const poseZuBild = (marken, a) => marken.map(m => ({ p: [m.x, m.y * a], v: m.visibility ?? 1 }));
-
-// Winkel an Ellbogen und Knien; null, wenn ein Punkt zu schwach erkannt ist
-export function poseWinkel(marken, a) {
-  const m = poseZuBild(marken, a);
-  const w = (i, j, k) => ([i, j, k].every(n => m[n] && m[n].v >= 0.5) ? winkel(m[i].p, m[j].p, m[k].p) : null);
-  return {
-    ellbogenLinks: w(11, 13, 15), ellbogenRechts: w(12, 14, 16),
-    knieLinks: w(23, 25, 27), knieRechts: w(24, 26, 28),
-  };
-}
-
 // Letztes Bild, dessen Anzeigezeit erreicht ist
 export function bildBeiZeit(zeiten, t, spiel = 0.0005) {
   let lo = 0, hi = zeiten.length - 1;
@@ -148,8 +135,8 @@ export function exportGroesse(vw, vh, max = 1920) {
 }
 
 // --- Steuerung ---
-// Der Film läuft gleichmäßig nach Zeit, egal wie viele Bilder je Sekunde das Video hat: ein Vorschaubild je 0,75 s
-export const FILM_SEKUNDEN = 0.75;
+// Der Film läuft gleichmäßig nach Zeit, egal wie viele Bilder je Sekunde das Video hat: ein Vorschaubild je Sekunde
+export const FILM_SEKUNDEN = 1;
 export const FILM_BREITE = 50; // CSS-Pixel je Vorschaubild
 
 const begrenzt = (n, max) => Math.max(0, Math.min(max, n));

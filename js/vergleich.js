@@ -5,17 +5,15 @@ import * as DB from './speicher.js';
 import { oeffne, schliesse, springe } from './video.js';
 import {
   einpassen, ansicht, zumBild, zoomen, bildBeiZeit, sprungZeit, bildDauer, vergleichsAchse, vergleichsBild,
-  standardVersatz, poseWinkel, dateiname, datumText, sekundenText,
+  standardVersatz, dateiname, datumText, sekundenText,
 } from './logik.js';
-import { einheit, pose } from './zeichnen.js';
-import { setzeAnbieter, zeichneLeiste, geste, flaeche, zieht, ruhig, zeichneFilm } from './leiste.js';
+import { setzeAnbieter, zeichneLeiste, geste, flaeche, ruhig, zeichneFilm } from './leiste.js';
 import * as Film from './film.js';
 import { chips, karte, schlagText } from './listen.js';
 import { playKnopf } from './video-ansicht.js';
-import * as Pose from './pose.js';
 
 const TEMPO = 0.5;
-const POSEFARBE = ['#4da3ff', '#ff4d5e'];
+const SEITENFARBE = ['#4da3ff', '#ff4d5e'];
 const c = $('#c');
 const elemente = [$('#qa'), $('#qb')];
 
@@ -26,7 +24,7 @@ let versatz = [0, 0];
 let i = 0;
 let spielt = false;
 let lauf = 0;
-let rafId, poseUhr, suchLauf = null;
+let rafId, suchLauf = null;
 let bewegt = false, gekniffen = false;
 let pickUrls = [];
 const zeiger = new Map();
@@ -101,7 +99,6 @@ export async function betreten() {
   await suche();
   if (nr !== lauf) return;
   filmStarten();
-  poseSpaeter();
 }
 
 function filmStarten() {
@@ -141,7 +138,6 @@ export function verlassen() {
   setzeAnbieter(null);
   pause();
   lauf++;
-  clearTimeout(poseUhr);
   zeiger.clear();
   entlade(0);
   entlade(1);
@@ -201,9 +197,8 @@ function suche() {
 function gehe(n) {
   if (spielt) pause();
   i = Math.max(0, Math.min(achse.length - 1, n));
-  clearTimeout(poseUhr);
   zeichne();
-  suche().then(poseSpaeter);
+  suche();
 }
 
 export function umschalten() {
@@ -261,7 +256,7 @@ export function pause() {
     s.bild = -1;
   }
   zeichne();
-  suche().then(poseSpaeter);
+  suche();
 }
 
 // --- Zeichnen ---
@@ -272,7 +267,7 @@ function flaechen(w, h) {
 }
 
 // Zeichnet beide Videos; gibt die belegten Rechtecke zurück
-function male(g, w, h, min = 0.7) {
+function male(g, w, h) {
   const rechtecke = [];
   const areas = flaechen(w, h);
   seiten.forEach((s, n) => {
@@ -292,13 +287,6 @@ function male(g, w, h, min = 0.7) {
     }
     g.globalAlpha = E.ueber && n === 1 && seiten[0]?.bereit ? E.mix : 1;
     g.drawImage(spielt && s.el.readyState >= 2 ? s.el : s.puffer, v.X, v.Y, v.S, v.S * a);
-    if (Z.poseAn && !spielt) {
-      const marken = Pose.gemerkt(s.video.id, s.bild);
-      if (marken) {
-        g.globalAlpha = E.ueber ? Math.min(1, n ? 2 * E.mix : 2 - 2 * E.mix) : 1;
-        pose(g, marken, v, einheit({ S: fit.s }, a, min), a, { farbe: POSEFARBE[n], zahlen: false });
-      }
-    }
     g.restore();
     const x = n === 1 && E.spiegeln ? 2 * r.x + r.w - v.X - v.S : v.X;
     rechtecke[n] = {
@@ -317,13 +305,6 @@ function feld(n) {
   else {
     const fremd = s.video.spieler !== Z.spieler.id;
     teile.push(el('small', '', (fremd ? (s.spieler?.name || 'Ohne Namen') + ' · ' : '') + schlagText(s.video)));
-    const marken = Z.poseAn && !spielt && Pose.gemerkt(s.video.id, s.bild);
-    if (marken) {
-      const w = poseWinkel(marken, s.video.vh / s.video.vw);
-      const t = x => (x == null ? '–' : x + '°');
-      teile.push(el('small', '', `Ellbogen li ${t(w.ellbogenLinks)} re ${t(w.ellbogenRechts)}`),
-        el('small', '', `Knie li ${t(w.knieLinks)} re ${t(w.knieRechts)}`));
-    }
   }
   const stand = teile.map(t => t.textContent).join('|');
   if (b.dataset.stand !== stand) {
@@ -355,8 +336,6 @@ export function zeichne() {
   $('#mir').classList.toggle('on', E.spiegeln);
   $('#mir').setAttribute('aria-pressed', E.spiegeln);
   for (const b of $$('[data-mv]')) b.classList.toggle('on', +b.dataset.mv === E.mv);
-  $('#cpose').classList.toggle('on', Z.poseAn);
-  $('#cpose').setAttribute('aria-pressed', Z.poseAn);
   $('#lage').disabled = !E.zoom.some(t => Math.abs(t.s - 1) > 0.02 || Math.hypot(t.x, t.y) > 0.005);
   if (seiten[0]?.bereit && !seiten[1]) {
     hinweis('Für den Vergleich brauchst Du ein zweites Video. Füge eines hinzu oder tippe auf „Nachher“ und wähle eines bei einem anderen Spieler.');
@@ -425,33 +404,6 @@ export function rad(e) {
   merke();
 }
 
-// --- Pose ---
-export function poseSpaeter() {
-  clearTimeout(poseUhr);
-  if (!Z.poseAn || Z.sicht !== 'vergleich') return;
-  poseUhr = setTimeout(async () => {
-    if (spielt) return;
-    if (zieht() || suchLauf) return poseSpaeter();
-    const nr = lauf;
-    try {
-      let niemand = false;
-      for (const s of da()) {
-        if (s.bild < 0 || Pose.gemerkt(s.video.id, s.bild) !== undefined) continue;
-        $('#cpose span').textContent = 'Lädt …';
-        await Pose.lade();
-        if (nr !== lauf || spielt || suchLauf || !Z.poseAn) break;
-        if (!(await Pose.erkenne(s.video.id, s.bild, s.puffer))) niemand = true;
-      }
-      if (niemand) toast('Auf einem der Bilder wurde niemand erkannt.');
-    } catch {
-      Z.poseAn = false;
-      toast(Pose.ladeFehler());
-    }
-    $('#cpose span').textContent = 'Pose';
-    zeichne();
-  }, 150);
-}
-
 // --- Foto vom Vergleich ---
 async function foto() {
   pause();
@@ -494,7 +446,7 @@ async function foto() {
   o.textBaseline = 'middle';
   seiten.forEach((s, n) => {
     if (!s?.bereit) return;
-    o.fillStyle = POSEFARBE[n];
+    o.fillStyle = SEITENFARBE[n];
     o.textAlign = n ? 'right' : 'left';
     o.fillText(`${n ? 'Nachher' : 'Vorher'} · ${datumText(s.video.datum)}`, n ? out.width - 12 : 12, kopf / 2, out.width / 2 - 20);
   });
@@ -547,7 +499,7 @@ async function waehle(n, spieler = null, tag = null) {
         i = bildBeiZeit(achse, 0, 0.002);
         zeichne();
         filmStarten();
-        suche().then(poseSpaeter);
+        suche();
       }, urls));
     }
     const k = [knopf('cta', 'Abbrechen', schliesseBlatt)];
@@ -584,10 +536,9 @@ for (const b of $$('[data-off]')) {
     neueAchse();
     i = bildBeiZeit(achse, t, 0.002);
     zeichne();
-    suche().then(poseSpaeter);
+    suche();
     toast(`Nachher 1 Bild ${d < 0 ? 'früher' : 'später'}.`);
   };
 }
-$('#cpose').onclick = () => { Z.poseAn = !Z.poseAn; zeichne(); poseSpaeter(); };
 $('#cshot').onclick = foto;
 export const speichereFoto = foto;

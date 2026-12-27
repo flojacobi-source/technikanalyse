@@ -8,7 +8,6 @@ export const Z = {
   video: null,      // Eintrag des geöffneten Videos
   inhalt: null,     // Striche, Kommentare … des geöffneten Videos
   url: null,        // Object-URL des geöffneten Videos
-  poseAn: false,
   werkzeug: 'linie',
   farbe: 0,
   quer: false,

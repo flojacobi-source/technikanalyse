@@ -164,7 +164,7 @@ async function filmTx(modus, fn) {
   });
 }
 
-const FILM_FORM = ':2'; // erhöhen, wenn sich der Aufbau der Vorschaubilder ändert
+const FILM_FORM = ':3'; // erhöhen, wenn sich der Aufbau der Vorschaubilder ändert
 export const holeFilm = id => filmTx('readonly', s => s.get(id + FILM_FORM));
 // Nur merken, solange das Video noch existiert
 export const sichereFilm = async (id, blob) => {

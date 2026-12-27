@@ -12,7 +12,7 @@ let bewegt = 0;       // Zeitpunkt der letzten Änderung
 let zuletzt = -1;
 let spur, fuellung, kopf, stand = '';
 
-export const zieht = () => !!zug;
+const zieht = () => !!zug;
 // Zeit für Hintergrundarbeit: niemand steuert gerade
 export const ruhig = () => !zieht() && performance.now() - bewegt > 250;
 
@@ -104,7 +104,7 @@ export function zeichneFilm() {
   g.fillRect(m - 1.5, 0, 3, h);
 }
 
-export function starteLeiste(nachZug) {
+export function starteLeiste() {
   const bar = $('#bar'), film = $('#film');
   const fasse = (feld, e, art) => {
     if (!anbieter || zug) return false;
@@ -130,7 +130,6 @@ export function starteLeiste(nachZug) {
     if (!meiner(e, 'leiste')) return;
     zug = null;
     bar.classList.remove('an');
-    nachZug?.();
   };
   bar.onkeydown = e => {
     const d = { ArrowLeft: -1, ArrowRight: 1, Home: -1e9, End: 1e9 }[e.key];
@@ -160,7 +159,6 @@ export function starteLeiste(nachZug) {
     if (!meiner(e, 'film')) return;
     zug = null;
     rolle(Math.round(fein));
-    nachZug?.();
   };
 
   // Pfeile: ein Bild, bei gedrückt halten wiederholen
