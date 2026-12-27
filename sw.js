@@ -1,5 +1,5 @@
 // Bei jeder Änderung an der App die Version erhöhen.
-const VERSION = '10';
+const VERSION = '11';
 const APP = 'technikanalyse-app-' + VERSION;
 const POSE = 'technikanalyse-pose-1.5.0'; // bleibt über Updates hinweg erhalten
 
@@ -51,8 +51,37 @@ async function pose(url) {
   return antwort;
 }
 
+// Galerie -> Teilen -> Technikanalyse: Videos ablegen (gelesen in js/speicher.js), dann die App öffnen
+async function geteilt(anfrage) {
+  const ziel = self.registration.scope + '?geteilt';
+  try {
+    const dateien = (await anfrage.formData()).getAll('videos').filter(d => d instanceof File && d.size);
+    if (!dateien.length) throw new Error('Keine Datei');
+    const d = await new Promise((ok, fehler) => {
+      const r = indexedDB.open('technikanalyse-geteilt', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('dateien', { autoIncrement: true });
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => fehler(r.error);
+    });
+    try {
+      await new Promise((ok, fehler) => {
+        const t = d.transaction('dateien', 'readwrite');
+        for (const datei of dateien) t.objectStore('dateien').add(datei);
+        t.oncomplete = ok;
+        t.onabort = () => fehler(t.error);
+      });
+    } finally {
+      d.close();
+    }
+    return Response.redirect(ziel, 303);
+  } catch {
+    return Response.redirect(ziel + '=fehler', 303);
+  }
+}
+
 self.addEventListener('fetch', e => {
   const r = e.request;
+  if (r.method === 'POST' && r.url === self.registration.scope + 'teilen') return e.respondWith(geteilt(r));
   if (r.method !== 'GET') return;
   if (istPose(r.url)) e.respondWith(pose(r.url));
   else if (r.url.startsWith(self.registration.scope)) e.respondWith(eigene(r));

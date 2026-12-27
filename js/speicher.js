@@ -49,6 +49,16 @@ export const alleSpieler = async () =>
 export const holeSpieler = id => tx(['spieler'], 'readonly', s => s('spieler').get(id));
 export const sichereSpieler = sp => tx(['spieler'], 'readwrite', s => s('spieler').put(sp));
 
+// Fester Ordner für Aufnahmen ohne Spieler. Er ist ein Spieler wie jeder andere, damit Sicherung und Vergleich mitlaufen.
+export const EINGANG = 'eingang';
+export const holeEingang = async () => {
+  const da = await holeSpieler(EINGANG);
+  if (da) return da;
+  const neu = { id: EINGANG, name: 'Nicht zugeordnet', angelegt: 0 };
+  await sichereSpieler(neu);
+  return neu;
+};
+
 export const alleVideos = async () =>
   (await tx(['videos'], 'readonly', s => s('videos').getAll())).sort((a, b) => a.datum - b.datum || a.angelegt - b.angelegt);
 export const videosVon = async id => (await alleVideos()).filter(v => v.spieler === id);
@@ -108,6 +118,29 @@ export const loescheSpieler = async id => {
   });
   filmeAufraeumen();
 };
+
+// --- Aus der Galerie geteilte Videos: der Service Worker legt sie hier ab, die App holt sie sich ---
+async function geteiltTx(modus, fn) {
+  const d = await new Promise((ok, fehler) => {
+    const r = indexedDB.open('technikanalyse-geteilt', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('dateien', { autoIncrement: true });
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => fehler(r.error);
+  });
+  try {
+    return await new Promise((ok, fehler) => {
+      const t = d.transaction('dateien', modus);
+      const r = fn(t.objectStore('dateien'));
+      t.oncomplete = () => ok(r.result);
+      t.onabort = () => fehler(t.error);
+    });
+  } finally {
+    d.close();
+  }
+}
+export const geteilteNummern = () => geteiltTx('readonly', s => s.getAllKeys());
+export const holeGeteilt = nr => geteiltTx('readonly', s => s.get(nr));
+export const geteiltWeg = nr => geteiltTx('readwrite', s => s.delete(nr));
 
 // --- Vorschaubilder des Filmstreifens: eigene Datenbank, jederzeit neu erzeugbar ---
 let filmVersprechen;

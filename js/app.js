@@ -49,6 +49,7 @@ function kopf() {
   if (punkt) $('#save').setAttribute('aria-label', 'Sichern, Sicherung ist fällig');
 }
 Z.kopf = kopf;
+Z.pause = () => aktiv()?.pause?.();
 
 function rahmen() {
   const s = Z.sicht;
@@ -105,6 +106,7 @@ async function oeffneVideo(id, nr) {
     const frisch = await DB.holeVideo(id);
     if (!frisch) return false;
     Z.video.schlag = frisch.schlag;
+    Z.video.spieler = frisch.spieler;
     Z.spieler = await DB.holeSpieler(frisch.spieler);
     return true;
   }
@@ -135,7 +137,10 @@ async function zeige(route) {
     } else if (v === 'spieler') {
       const spieler = await DB.holeSpieler(route.p);
       if (nr !== lauf) return;
-      if (spieler) Z.spieler = spieler;
+      // Alles zugeordnet: den leeren Ordner nicht mehr zeigen
+      const leer = route.p === DB.EINGANG && !(await DB.videosVon(route.p)).length;
+      if (nr !== lauf) return;
+      if (spieler && !leer) Z.spieler = spieler;
       else v = 'liste';
     }
   } catch (e) {
@@ -173,7 +178,7 @@ const gehe = route => {
 
 Z.nav = {
   zuSpieler: p => gehe({ v: 'spieler', p }),
-  zuVideo: id => gehe({ v: 'video', id, p: Z.spieler.id }),
+  zuVideo: id => gehe({ v: 'video', id, p: Z.spieler?.id }),
   zurueck: () => history.back(),
   tab(x) {
     const s = Z.sicht;
@@ -263,8 +268,9 @@ for (const s of ['#c', '#bar', '#film', '#play']) $(s).addEventListener('pointer
 
 // --- Updates: neue Version sofort nutzen, aber nur in der Spielerliste neu starten, nie mitten in der Arbeit ---
 let neueVersion = false;
+Z.neustart = neustart;
 function neustart() {
-  if (neueVersion && Z.sicht === 'liste' && $('#sheet').hidden && document.visibilityState === 'visible') location.reload();
+  if (neueVersion && !Listen.beschaeftigt() && Z.sicht === 'liste' && $('#sheet').hidden && document.visibilityState === 'visible') location.reload();
 }
 if ('serviceWorker' in navigator) {
   const sw = navigator.serviceWorker;
@@ -280,5 +286,12 @@ if ('serviceWorker' in navigator) {
 
 aufbau(true);
 const start = history.state?.v ? history.state : { v: 'liste' };
-history.replaceState(start, '');
-zeige(start);
+const geteilt = new URLSearchParams(location.search).get('geteilt');
+if (geteilt !== null) {
+  start.v = 'liste';
+  history.replaceState(start, '', location.pathname);
+} else history.replaceState(start, '');
+zeige(start).then(() => {
+  if (geteilt === 'fehler') toast('Das geteilte Video konnte nicht übernommen werden. Prüfe den freien Speicher auf dem Handy.', null, null, 8000);
+  else Listen.holeGeteilte();
+});

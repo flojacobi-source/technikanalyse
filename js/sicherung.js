@@ -23,7 +23,11 @@ function merke(ids, zeit) {
   } catch {}
 }
 
-export const faellig = (spieler, videos) => erinnern(spieler, videos, gesichert(), Date.now());
+// Nicht zugeordnete Videos sind meist nur kurz da: erst erinnern, wenn das älteste 30 Tage liegt
+export const faellig = (spieler, videos) => erinnern(spieler, videos, {
+  [DB.EINGANG]: Math.min(...videos.filter(v => v.spieler === DB.EINGANG).map(v => v.angelegt)),
+  ...gesichert(),
+}, Date.now());
 
 export async function oeffnen() {
   let spieler, videos, groessen;
@@ -36,7 +40,7 @@ export async function oeffnen() {
   const zeilen = spieler.map(s => {
     const meine = videos.filter(v => v.spieler === s.id);
     return { s, meine, groesse: meine.reduce((n, v) => n + (groessen.get(v.id) || 0), 0), an: true };
-  });
+  }).filter(z => z.s.id !== DB.EINGANG || z.meine.length);
   blatt('Sicherung', d => {
     const einlesen = knopf('cta', 'Sicherung einlesen', () => $('#sicherungsdatei').click());
     const zu = knopf('cta', 'Schließen', schliesseBlatt);
@@ -46,7 +50,7 @@ export async function oeffnen() {
       reihe(d, zu, einlesen);
       return;
     }
-    const los = knopf('cta r ganz', '', () => erstelle(zeilen.filter(z => z.an)));
+    const los = knopf('cta r ganz', '', () => erstelle(zeilen.filter(z => z.an), zeilen.every(z => z.an)));
     const stand = () => {
       const an = zeilen.filter(z => z.an);
       los.disabled = !an.length;
@@ -105,9 +109,8 @@ async function mitFortschritt(titel, tun) {
   }
 }
 
-async function erstelle(zeilen) {
+async function erstelle(zeilen, alle) {
   const jetzt = Date.now();
-  const alle = zeilen.length === (await DB.alleSpieler()).length;
   const name = dateiname(['Technikanalyse', 'Sicherung', ...(alle ? [] : [zeilen.map(z => z.s.name).filter(Boolean).join('-').slice(0, 60)]), datumText(jetzt)], 'technik');
   // Kann Chrome direkt in eine Datei schreiben, sind Fortschritt und Ende echt. Sonst normaler Download.
   let ziel = null;
